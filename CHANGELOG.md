@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.2 (2026-12-13)
+
+- **Transparent Horizontal (Landscape) Mode:** Made the keyboard truly translucent in landscape mode so you can clearly see your PC screen (Moonlight / Sunshine / Omarchy) or underlying app right behind the keys while typing sideways:
+  - Transparent IME window & ancestor frames with `onComputeInsets` keeping the underlying app/stream full-screen behind the keyboard while touches above the keyboard pass through.
+  - Smoked-glass translucent backplate and keycaps (~23% backplate / ~46% keycaps, intensifying on press and active modifiers/mic) with crisp keycap outlines and subtle legend drop shadows so keys remain legible over both bright and dark screens.
+  - Portrait mode remains completely solid and unchanged.
+
 ## 0.4.1 (2026-12-13)
 
 - **Fixed Speech-to-Text Input Delivery over Moonlight / Sunshine / Omarchy:**

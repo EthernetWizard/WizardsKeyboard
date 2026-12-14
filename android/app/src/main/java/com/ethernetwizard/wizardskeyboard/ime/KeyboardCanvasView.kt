@@ -384,8 +384,8 @@ class KeyboardCanvasView(context: Context) : View(context) {
 
         var needsNextFrame = false
 
-        // 1. Backplate
-        bgPaint.color = c.backplate
+        // 1. Backplate (translucent glass in landscape so underlying screen / Moonlight stays visible)
+        bgPaint.color = if (isLandscape) withAlpha(c.backplate, 58) else c.backplate
         canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), bgPaint)
 
         // 2. Top border / Arcane Wake / Enchanted Border
@@ -413,6 +413,15 @@ class KeyboardCanvasView(context: Context) : View(context) {
         val primarySp = (if (dense) 12.5f else if (isPixelPillStyle) 18.0f else 15.5f) * settings.labelScale
         val fnSp = (if (dense) 9.0f else if (isPixelPillStyle) 12.0f else 11.2f) * settings.labelScale
         val subSp = (if (dense) 7.5f else 9.0f) * settings.labelScale
+
+        // Subtle text legibility shadow in transparent landscape mode so keys stay readable over bright screens
+        if (isLandscape) {
+            textPaint.setShadowLayer(dp(2.0f), 0f, dp(1.0f), Color.argb(210, 0, 0, 0))
+            subTextPaint.setShadowLayer(dp(1.5f), 0f, dp(1.0f), Color.argb(190, 0, 0, 0))
+        } else {
+            textPaint.clearShadowLayer()
+            subTextPaint.clearShadowLayer()
+        }
 
         // 5. Render each keycap
         for (ck in computedKeys) {
@@ -476,12 +485,22 @@ class KeyboardCanvasView(context: Context) : View(context) {
                 else -> c.keyPrimary
             }
 
-            keyFillPaint.color = if (glowFrac > 0.05f && !isPressed && modState == ModifierState.OFF) {
+            val resolvedFill = if (glowFrac > 0.05f && !isPressed && modState == ModifierState.OFF) {
                 blendColors(baseFill, c.keyPressed, glowFrac * 0.70f)
             } else if (pulseFrac > 0.04f && modState == ModifierState.OFF) {
                 blendColors(baseFill, c.keyPressed, (pulseFrac * 0.65f).coerceAtMost(0.75f))
             } else {
                 baseFill
+            }
+            keyFillPaint.color = if (isLandscape) {
+                val keyAlpha = when {
+                    isPressed || modState.isActive || isActiveMic -> 195
+                    isEnter -> 155
+                    else -> 118
+                }
+                withAlpha(resolvedFill, keyAlpha)
+            } else {
+                resolvedFill
             }
             canvas.drawRoundRect(scratchRect, keyRadius, keyRadius, keyFillPaint)
 
@@ -501,13 +520,18 @@ class KeyboardCanvasView(context: Context) : View(context) {
 
             // Crisp keycap border
             keyStrokePaint.strokeWidth = if (isPressed || modState.isActive || isActiveEmojiTab || isActiveMic || pulseFrac > 0.25f) dp(1.5f) else dp(1.0f)
-            keyStrokePaint.color = when {
+            val resolvedBorder = when {
                 modState.isActive || isActiveEmojiTab || isActiveMic -> if (animEnabled) c.accent else c.legendPrimary
                 isPressed -> if (animEnabled) c.accent else c.legendPrimary
                 glowFrac > 0.05f -> blendColors(c.borderQuiet, c.accent, glowFrac)
                 pulseFrac > 0.04f -> blendColors(c.borderQuiet, blendColors(c.accent, c.accentHighlight, 0.25f), pulseFrac.coerceAtMost(1f))
                 isEnter -> withAlpha(c.accent, 145)
                 else -> c.borderQuiet
+            }
+            keyStrokePaint.color = if (isLandscape && !isPressed && !modState.isActive && !isActiveMic && glowFrac <= 0.05f && pulseFrac <= 0.04f) {
+                withAlpha(blendColors(resolvedBorder, c.legendSecondary, 0.22f), 175)
+            } else {
+                resolvedBorder
             }
             canvas.drawRoundRect(scratchRect, keyRadius, keyRadius, keyStrokePaint)
 
@@ -633,11 +657,12 @@ class KeyboardCanvasView(context: Context) : View(context) {
     }
 
     private fun drawLandscapeInputPreview(canvas: Canvas, c: com.ethernetwizard.wizardskeyboard.model.ThemeColors) {
-        keyFillPaint.color = c.keyFunction
+        keyFillPaint.color = withAlpha(c.keyFunction, 155)
         canvas.drawRoundRect(previewBarRect, dp(6f), dp(6f), keyFillPaint)
         keyStrokePaint.strokeWidth = dp(1f)
-        keyStrokePaint.color = withAlpha(c.accent, 110)
+        keyStrokePaint.color = withAlpha(c.accent, 145)
         canvas.drawRoundRect(previewBarRect, dp(6f), dp(6f), keyStrokePaint)
+        previewTextPaint.setShadowLayer(dp(1.8f), 0f, dp(1.0f), Color.argb(200, 0, 0, 0))
 
         val fm = previewTextPaint.fontMetrics
         val baselineY = previewBarRect.centerY() - (fm.ascent + fm.descent) / 2f

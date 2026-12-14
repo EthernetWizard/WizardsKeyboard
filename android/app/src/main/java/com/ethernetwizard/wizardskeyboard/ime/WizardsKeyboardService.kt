@@ -3,11 +3,14 @@ package com.ethernetwizard.wizardskeyboard.ime
 import android.content.Intent
 import android.content.SharedPreferences
 import android.content.res.Configuration
+import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
 import android.inputmethodservice.InputMethodService
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.view.View
+import android.view.WindowManager
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import androidx.core.view.WindowCompat
@@ -137,6 +140,7 @@ class WizardsKeyboardService : InputMethodService(), KeyboardViewListener {
     override fun onCreateInputView(): View {
         setCandidatesViewShown(false)
         val view = KeyboardCanvasView(this)
+        view.setBackgroundColor(Color.TRANSPARENT)
         view.listener = this
         keyboardView = view
         configureImeWindow()
@@ -148,14 +152,47 @@ class WizardsKeyboardService : InputMethodService(), KeyboardViewListener {
 
     override fun onEvaluateFullscreenMode(): Boolean = false
 
+    override fun onComputeInsets(outInsets: Insets?) {
+        super.onComputeInsets(outInsets)
+        if (outInsets != null && resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE) {
+            // Keep the underlying app / Moonlight full-screen behind the translucent horizontal keyboard
+            // while preserving visibleTopInsets / touchableInsets so keys capture taps and above-keyboard touches pass through.
+            val decorH = window?.window?.decorView?.height ?: 0
+            if (decorH > 0) {
+                outInsets.contentTopInsets = decorH
+            }
+        }
+    }
+
     @Suppress("DEPRECATION")
     private fun configureImeWindow() {
         val win = window?.window ?: return
-        WindowCompat.setDecorFitsSystemWindows(win, true)
+        val isLandscape = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
         val bgColor = assetsRepo.themeById(settings.themeId).colors.backplate
-        win.navigationBarColor = bgColor
+
+        WindowCompat.setDecorFitsSystemWindows(win, true)
+        if (isLandscape) {
+            win.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+            win.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+            win.decorView.setBackgroundColor(Color.TRANSPARENT)
+            win.navigationBarColor = Color.TRANSPARENT
+            clearImeAncestorBackgrounds(Color.TRANSPARENT)
+        } else {
+            win.setBackgroundDrawable(ColorDrawable(bgColor))
+            win.decorView.setBackgroundColor(bgColor)
+            win.navigationBarColor = bgColor
+            clearImeAncestorBackgrounds(bgColor)
+        }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             win.isNavigationBarContrastEnforced = false
+        }
+    }
+
+    private fun clearImeAncestorBackgrounds(color: Int) {
+        var parentView = keyboardView?.parent
+        while (parentView is View) {
+            parentView.setBackgroundColor(color)
+            parentView = parentView.parent
         }
     }
 
@@ -215,6 +252,7 @@ class WizardsKeyboardService : InputMethodService(), KeyboardViewListener {
 
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
+        configureImeWindow()
         refreshView()
         syncLandscapeInputPreview()
     }
