@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.0 (2026-12-13)
+
+- **On-Device Voice Input (`🎤`) in Wizard Mode:** Added a crisp monochrome vector microphone key to the Wizard mode top bar (`Esc`, `Tab`, `Ctrl`, `Alt`, `Fn`, `◀`, `▲`, `▼`, `▶`, `🎤`) powered by Android 12+ `SpeechRecognizer.createOnDeviceSpeechRecognizer` (100% offline Pixel on-device speech recognition, tap-to-talk only, zero `INTERNET` permission in release builds). Spoken dictation streams cleanly as physical PC `KeyEvent`s into Moonlight → Sunshine → Omarchy as well as normal Android apps.
+- **Reliable Horizontal (Landscape) Live Input Preview:** Added a purely transient in-memory line buffer for hosts that do not expose readable text buffers (such as Moonlight / `TYPE_NULL` fields), so typing horizontally always displays what you are typing with a live cursor before hitting `Enter` (automatically clears on `Enter`, `Esc`, modifier chords, focus loss, or hide, and stays masked in password fields).
+- **Fixed Companion App Scroll Lock-Off When Keyboard Is Open:** Moved the live test box outside the scrollable dropdown list and adopted `enableEdgeToEdge()` with unified `WindowInsets.ime.union(WindowInsets.navigationBars)` so every slider in **Geometry & Sizing** (`Portrait Height`, `Landscape Height`, `Bottom Screen Chin`, `Corner Radius`, `Label Size`) and **Privacy by Design** scrolls completely into view above the open keyboard without snapping or cutting off.
+- **Larger Update Button (`↓`):** Enlarged the hero panel's inline update check button to a comfortable `42dp` touch target with a clearer `↓` icon.
+
 ## 0.3.6 (2026-12-13)
 
 - **Unified Wizards Keyboard Hero Panel:** Folded the in-app updater into a compact `↓` icon button in the top-right of the Wizards Keyboard card (removing the separate In-App Updates panel) and moved the live test box directly beneath the motto without the "Ephemeral Test Sandbox" header label.

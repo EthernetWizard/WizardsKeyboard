@@ -3,10 +3,18 @@
 
     <!--
       Privacy by design:
-      - No INTERNET permission.
-      - No ACCESS_NETWORK_STATE, READ_CONTACTS, RECORD_AUDIO, or storage permissions.
+      - No INTERNET permission in production release builds.
+      - RECORD_AUDIO is optional, tap-to-talk only, and uses Android's on-device speech recognizer.
+      - No ACCESS_NETWORK_STATE, READ_CONTACTS, or storage permissions.
       - System haptics use View.performHapticFeedback (no VIBRATE permission required).
     -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+
+    <queries>
+        <intent>
+            <action android:name="android.speech.RecognitionService" />
+        </intent>
+    </queries>
 
     <application
         android:allowBackup="false"
@@ -21,6 +29,7 @@
         <activity
             android:name=".ui.MainActivity"
             android:exported="true"
+            android:launchMode="singleTop"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

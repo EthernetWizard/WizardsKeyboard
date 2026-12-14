@@ -1,9 +1,12 @@
 package com.ethernetwizard.wizardskeyboard.ime
 
+import android.content.Intent
 import android.content.SharedPreferences
 import android.content.res.Configuration
 import android.inputmethodservice.InputMethodService
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.view.View
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
@@ -17,22 +20,32 @@ import com.ethernetwizard.wizardskeyboard.model.KeySpec
 import com.ethernetwizard.wizardskeyboard.model.KeyboardMode
 import com.ethernetwizard.wizardskeyboard.model.LayoutSpec
 import com.ethernetwizard.wizardskeyboard.model.WizardsSettings
+import com.ethernetwizard.wizardskeyboard.ui.MainActivity
 
 /**
  * Wizards Keyboard — Genuine system-wide Android InputMethodService.
- * Offline-only, zero INTERNET permission, zero keystroke logging.
+ * Offline-only, zero keystroke logging, supports Moonlight/Sunshine/Omarchy hardware chords
+ * and on-device Pixel voice dictation.
  */
 class WizardsKeyboardService : InputMethodService(), KeyboardViewListener {
 
     private lateinit var assetsRepo: AssetRepository
     private lateinit var settingsStore: SettingsStore
+    private lateinit var voiceController: VoiceInputController
     private val engine = KeyboardEngine()
     private val dispatcher = InputDispatcher()
+    private val mainHandler = Handler(Looper.getMainLooper())
 
     private var keyboardView: KeyboardCanvasView? = null
     private var settings: WizardsSettings = WizardsSettings()
     private var activeMode: KeyboardMode = KeyboardMode.WIZARD
     private var editorProfile: EditorProfile = EditorClassifier.classify(null)
+
+    // Transient in-memory horizontal preview buffer for hosts without readable text buffers (Moonlight/TYPE_NULL)
+    // Never persisted or logged; cleared on Enter, Esc, focus loss, hide, or password fields.
+    private val localBefore = StringBuilder()
+    private val localAfter = StringBuilder()
+    private var hostSupportsReadableText: Boolean = false
 
     private val prefsListener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
         settings = settingsStore.load()
@@ -46,6 +59,37 @@ class WizardsKeyboardService : InputMethodService(), KeyboardViewListener {
         settings = settingsStore.load()
         activeMode = settings.defaultMode
         settingsStore.registerListener(prefsListener)
+
+        voiceController = VoiceInputController(
+            context = this,
+            onListeningChanged = { listening ->
+                keyboardView?.setVoiceListening(listening)
+                if (listening) {
+                    keyboardView?.updateLiveInputPreview("Listening...", "", false)
+                } else {
+                    syncLandscapeInputPreview()
+                }
+            },
+            onPartialText = { partial ->
+                keyboardView?.setVoiceListening(true, partial)
+                keyboardView?.updateLiveInputPreview(partial, "", false)
+            },
+            onFinalText = { spoken ->
+                commitSpokenText(spoken)
+            },
+            onError = { msg ->
+                keyboardView?.showSpacebarBanner(msg, 2200L)
+                syncLandscapeInputPreview()
+            },
+            onNeedPermission = {
+                keyboardView?.showSpacebarBanner("ALLOW MIC IN APP", 2500L)
+                val intent = Intent(this, MainActivity::class.java).apply {
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    putExtra(MainActivity.EXTRA_REQUEST_MIC, true)
+                }
+                startActivity(intent)
+            }
+        )
     }
 
     override fun onCreateInputView(): View {
@@ -75,7 +119,9 @@ class WizardsKeyboardService : InputMethodService(), KeyboardViewListener {
 
     override fun onStartInput(attribute: EditorInfo?, restarting: Boolean) {
         super.onStartInput(attribute, restarting)
+        voiceController.stop()
         engine.onFocusLost()
+        clearLocalPreviewBuffer()
         settings = settingsStore.load()
         editorProfile = EditorClassifier.classify(attribute)
         activeMode = if (editorProfile.isTerminalHost) {
@@ -107,13 +153,17 @@ class WizardsKeyboardService : InputMethodService(), KeyboardViewListener {
     }
 
     override fun onFinishInputView(finishingInput: Boolean) {
+        voiceController.stop()
         engine.onFocusLost()
+        clearLocalPreviewBuffer()
         keyboardView?.clearTransientState()
         super.onFinishInputView(finishingInput)
     }
 
     override fun onFinishInput() {
+        voiceController.stop()
         engine.onFocusLost()
+        clearLocalPreviewBuffer()
         keyboardView?.clearTransientState()
         super.onFinishInput()
     }
@@ -125,8 +175,10 @@ class WizardsKeyboardService : InputMethodService(), KeyboardViewListener {
     }
 
     override fun onDestroy() {
+        voiceController.stop()
         settingsStore.unregisterListener(prefsListener)
         engine.onFocusLost()
+        clearLocalPreviewBuffer()
         keyboardView?.clearTransientState()
         super.onDestroy()
     }
@@ -168,8 +220,10 @@ class WizardsKeyboardService : InputMethodService(), KeyboardViewListener {
 
     override fun onBackspaceSwipeDelete() {
         val ic = currentInputConnection ?: return
-        dispatcher.dispatch(ic, OutputAction.SpecialKey("KEY_BACKSPACE"), editorProfile)
-        syncLandscapeInputPreview()
+        val action = OutputAction.SpecialKey("KEY_BACKSPACE")
+        dispatcher.dispatch(ic, action, editorProfile)
+        updateLocalPreviewForAction(action)
+        schedulePreviewSync()
     }
 
     private fun handleActions(actions: List<OutputAction>) {
@@ -180,22 +234,123 @@ class WizardsKeyboardService : InputMethodService(), KeyboardViewListener {
                 is OutputAction.CycleMode -> {
                     activeMode = activeMode.next()
                 }
-                is OutputAction.SwitchLayer -> {
-                    // Layer state updated in KeyboardEngine; refreshView() renders the new layer
+                is OutputAction.SwitchLayer -> Unit
+                is OutputAction.SpecialKey -> {
+                    if (action.code == "VOICE_INPUT") {
+                        voiceController.toggle()
+                    } else {
+                        dispatcher.dispatch(ic, action, editorProfile)
+                        updateLocalPreviewForAction(action)
+                    }
                 }
-                else -> dispatcher.dispatch(ic, action, editorProfile)
+                else -> {
+                    dispatcher.dispatch(ic, action, editorProfile)
+                    updateLocalPreviewForAction(action)
+                }
             }
         }
+        schedulePreviewSync()
+    }
+
+    private fun commitSpokenText(spoken: String) {
+        val ic = currentInputConnection ?: return
+        val trimmed = spoken.trim()
+        if (trimmed.isEmpty()) return
+
+        if (editorProfile.isRemoteDesktopHost || editorProfile.isRawTypeNull) {
+            // Stream character-by-character as genuine physical KeyEvents for Moonlight/Sunshine/Omarchy
+            for (ch in trimmed) {
+                val action = OutputAction.CommitText(ch.toString())
+                dispatcher.dispatch(ic, action, editorProfile)
+                updateLocalPreviewForAction(action)
+            }
+        } else {
+            ic.commitText(trimmed, 1)
+            updateLocalPreviewForAction(OutputAction.CommitText(trimmed))
+        }
+        schedulePreviewSync()
+    }
+
+    private fun updateLocalPreviewForAction(action: OutputAction) {
+        if (editorProfile.isSensitivePassword) {
+            clearLocalPreviewBuffer()
+            return
+        }
+        when (action) {
+            is OutputAction.CommitText -> {
+                localBefore.append(action.text)
+                if (localBefore.length > 160) {
+                    localBefore.delete(0, localBefore.length - 160)
+                }
+            }
+            is OutputAction.KeyEventAction -> {
+                if (action.ctrl || action.superKey || action.alt) {
+                    clearLocalPreviewBuffer()
+                } else {
+                    localBefore.append(action.key)
+                }
+            }
+            is OutputAction.SpecialKey -> {
+                val hasMod = action.ctrl || action.alt || action.superKey
+                when (action.code) {
+                    "KEY_SPACE" -> if (!hasMod) localBefore.append(' ') else clearLocalPreviewBuffer()
+                    "KEY_BACKSPACE" -> if (localBefore.isNotEmpty()) localBefore.deleteCharAt(localBefore.length - 1)
+                    "KEY_DELETE" -> if (localAfter.isNotEmpty()) localAfter.deleteCharAt(0)
+                    "KEY_LEFT" -> if (!hasMod && localBefore.isNotEmpty()) {
+                        val c = localBefore[localBefore.length - 1]
+                        localBefore.deleteCharAt(localBefore.length - 1)
+                        localAfter.insert(0, c)
+                    }
+                    "KEY_RIGHT" -> if (!hasMod && localAfter.isNotEmpty()) {
+                        val c = localAfter[0]
+                        localAfter.deleteCharAt(0)
+                        localBefore.append(c)
+                    }
+                    "KEY_ENTER", "KEY_ESC" -> clearLocalPreviewBuffer()
+                }
+            }
+            else -> Unit
+        }
+    }
+
+    private fun clearLocalPreviewBuffer() {
+        localBefore.setLength(0)
+        localAfter.setLength(0)
+        hostSupportsReadableText = false
+    }
+
+    private fun schedulePreviewSync() {
         syncLandscapeInputPreview()
+        mainHandler.postDelayed({ syncLandscapeInputPreview() }, 35L)
     }
 
     private fun syncLandscapeInputPreview() {
         val view = keyboardView ?: return
+        if (voiceController.isListening) return
         if (resources.configuration.orientation != Configuration.ORIENTATION_LANDSCAPE) return
+        if (editorProfile.isSensitivePassword) {
+            view.updateLiveInputPreview("", "", true)
+            return
+        }
+
+        if (editorProfile.isRemoteDesktopHost || editorProfile.isRawTypeNull) {
+            view.updateLiveInputPreview(localBefore.toString(), localAfter.toString(), false)
+            return
+        }
+
         val ic = currentInputConnection
-        val before = ic?.getTextBeforeCursor(80, 0)?.toString() ?: ""
-        val after = ic?.getTextAfterCursor(20, 0)?.toString() ?: ""
-        view.updateLiveInputPreview(before, after, editorProfile.isSensitivePassword)
+        val hostBefore = ic?.getTextBeforeCursor(80, 0)?.toString().orEmpty()
+        val hostAfter = ic?.getTextAfterCursor(20, 0)?.toString().orEmpty()
+        if (hostBefore.isNotEmpty() || hostAfter.isNotEmpty()) {
+            hostSupportsReadableText = true
+            view.updateLiveInputPreview(hostBefore, hostAfter, false)
+        } else if (hostSupportsReadableText) {
+            localBefore.setLength(0)
+            localAfter.setLength(0)
+            view.updateLiveInputPreview("", "", false)
+        } else {
+            view.updateLiveInputPreview(localBefore.toString(), localAfter.toString(), false)
+        }
     }
 
     private fun switchToNextKeyboard() {

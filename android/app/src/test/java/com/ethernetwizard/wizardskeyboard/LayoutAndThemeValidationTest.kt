@@ -57,6 +57,11 @@ class LayoutAndThemeValidationTest {
         assertEquals("emoji", everydayBottom[2].id)
         assertEquals("super", wizardBottom[2].id)
         assertEquals(everydayBottom.size, wizardBottom.size)
+
+        // Verify Wizard compact top row includes on-device Voice Input Mic key
+        val wizardTopRow = layouts["wizard_portrait_adaptive"]!!.rows.first().keys
+        assertEquals("mic", wizardTopRow.last().id)
+        assertEquals("VOICE_INPUT", wizardTopRow.last().code)
     }
 
     @Test

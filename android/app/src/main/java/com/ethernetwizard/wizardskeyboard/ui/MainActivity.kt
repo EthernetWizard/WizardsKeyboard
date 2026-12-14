@@ -1,13 +1,18 @@
 package com.ethernetwizard.wizardskeyboard.ui
 
+import android.Manifest
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
 import android.view.inputmethod.InputMethodManager
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -23,12 +28,13 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.ime
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -64,7 +70,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.core.view.WindowCompat
+import androidx.core.content.ContextCompat
 import com.ethernetwizard.wizardskeyboard.BuildConfig
 import com.ethernetwizard.wizardskeyboard.data.AssetRepository
 import com.ethernetwizard.wizardskeyboard.data.InAppUpdater
@@ -85,11 +91,28 @@ private val updateExecutor = Executors.newSingleThreadExecutor()
 private val mainHandler = Handler(Looper.getMainLooper())
 
 class MainActivity : ComponentActivity() {
+    companion object {
+        const val EXTRA_REQUEST_MIC = "request_mic_permission"
+    }
+
+    private val micGrantedState = mutableStateOf(false)
+
+    private val requestMicPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        micGrantedState.value = granted
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        WindowCompat.setDecorFitsSystemWindows(window, false)
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+        )
         val settingsStore = SettingsStore(this)
         val assetRepo = AssetRepository(this)
+        refreshMicPermissionState()
+        handleMicPermissionIntent(intent)
 
         setContent {
             val colors = darkColorScheme(
@@ -104,14 +127,45 @@ class MainActivity : ComponentActivity() {
                 WizardsSinglePageApp(
                     settingsStore = settingsStore,
                     themes = assetRepo.themes,
+                    micGranted = micGrantedState.value,
                     onOpenImeSettings = {
                         startActivity(Intent(Settings.ACTION_INPUT_METHOD_SETTINGS))
                     },
                     onShowImePicker = {
                         val imm = getSystemService(INPUT_METHOD_SERVICE) as? InputMethodManager
                         imm?.showInputMethodPicker()
+                    },
+                    onRequestMicPermission = {
+                        requestMicPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
                     }
                 )
+            }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleMicPermissionIntent(intent)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        refreshMicPermissionState()
+    }
+
+    private fun refreshMicPermissionState() {
+        micGrantedState.value = ContextCompat.checkSelfPermission(
+            this,
+            Manifest.permission.RECORD_AUDIO
+        ) == PackageManager.PERMISSION_GRANTED
+    }
+
+    private fun handleMicPermissionIntent(intent: Intent?) {
+        if (intent?.getBooleanExtra(EXTRA_REQUEST_MIC, false) == true) {
+            intent.removeExtra(EXTRA_REQUEST_MIC)
+            if (!micGrantedState.value) {
+                requestMicPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
             }
         }
     }
@@ -121,8 +175,10 @@ class MainActivity : ComponentActivity() {
 private fun WizardsSinglePageApp(
     settingsStore: SettingsStore,
     themes: List<ThemeSpec>,
+    micGranted: Boolean,
     onOpenImeSettings: () -> Unit,
-    onShowImePicker: () -> Unit
+    onShowImePicker: () -> Unit,
+    onRequestMicPermission: () -> Unit
 ) {
     var settings by remember { mutableStateOf(settingsStore.load()) }
     val imeVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
@@ -133,26 +189,43 @@ private fun WizardsSinglePageApp(
         settingsStore.save(next)
     }
 
-    val rootInsetsModifier = if (imeVisible) {
-        Modifier.statusBarsPadding().imePadding()
-    } else {
-        Modifier.statusBarsPadding().navigationBarsPadding()
-    }
-
+    // Root fits cleanly between status bar and (IME union NavigationBars).
+    // Keeping WizardsHeroCard (with its live test OutlinedTextField) OUTSIDE the verticalScroll Column
+    // ensures expanding dropdowns or dragging keyboard-height sliders NEVER snaps or locks scroll.
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(EwBackplate)
-            .then(rootInsetsModifier)
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp, vertical = 14.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+            .windowInsetsPadding(WindowInsets.statusBars)
+            .windowInsetsPadding(WindowInsets.ime.union(WindowInsets.navigationBars))
     ) {
-        // 1. Unified Hero Panel: Brand + Compact Update Icon (↓) + Live Test Field
-        WizardsHeroCard()
+        // 1. Unified Hero Panel: Brand + Update Icon (↓) + Live Test Field
+        Box(
+            modifier = Modifier.padding(
+                start = 16.dp,
+                end = 16.dp,
+                top = if (imeVisible) 8.dp else 14.dp,
+                bottom = 8.dp
+            )
+        ) {
+            WizardsHeroCard(compactForIme = imeVisible)
+        }
 
-        // 2. Priority-Ordered Collapsible Dropdowns
-        ActivationGuideDropdown(onOpenImeSettings, onShowImePicker)
+        // 2. Priority-Ordered Collapsible Dropdowns (full unobstructed scroll above open keyboard)
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f)
+                .verticalScroll(rememberScrollState())
+                .padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            ActivationGuideDropdown(
+                micGranted = micGranted,
+                onOpenImeSettings = onOpenImeSettings,
+                onShowImePicker = onShowImePicker,
+                onRequestMicPermission = onRequestMicPermission
+            )
 
         CollapsibleDropdownCard(
             title = "DEFAULT KEYBOARD MODE",
@@ -377,12 +450,13 @@ private fun WizardsSinglePageApp(
 
         PrivacyByDesignDropdown()
 
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(24.dp))
+        }
     }
 }
 
 @Composable
-private fun WizardsHeroCard() {
+private fun WizardsHeroCard(compactForIme: Boolean = false) {
     val context = LocalContext.current
     var sandboxText by remember { mutableStateOf("") }
     var checking by remember { mutableStateOf(false) }
@@ -395,93 +469,98 @@ private fun WizardsHeroCard() {
     var tokenInput by remember { mutableStateOf(InAppUpdater.loadToken(context)) }
 
     EwCardBox(highlight = true) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                "ETHERNETWIZARD",
-                color = EwGreen,
-                fontFamily = FontFamily.Monospace,
-                fontSize = 11.sp,
-                letterSpacing = 1.5.sp
-            )
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Text(
-                    "v${BuildConfig.VERSION_NAME}",
-                    color = EwSubText,
-                    fontFamily = FontFamily.Monospace,
-                    fontSize = 11.sp
-                )
-                // Compact inline update icon button (↓)
-                Box(
-                    modifier = Modifier
-                        .size(28.dp)
-                        .clip(RoundedCornerShape(7.dp))
-                        .background(if (checking || availableUpdate != null) Color(0xFF142E1B) else Color(0xFF1A1E1C))
-                        .border(1.dp, if (availableUpdate != null || checking) EwGreen else EwBorder, RoundedCornerShape(7.dp))
-                        .clickable(enabled = !checking && !downloading) {
-                            checking = true
-                            statusIsError = false
-                            availableUpdate = null
-                            updateStatus = "Checking for updates..."
-                            val activeToken = tokenInput.trim()
-                            if (activeToken.isNotEmpty()) {
-                                InAppUpdater.saveToken(context, activeToken)
-                            }
-                            updateExecutor.execute {
-                                val result = InAppUpdater.checkLatestRelease(BuildConfig.VERSION_NAME, activeToken)
-                                mainHandler.post {
-                                    checking = false
-                                    when (result) {
-                                        is UpdateCheckResult.UpToDate -> {
-                                            statusIsError = false
-                                            updateStatus = "✓ Up to date (${result.latestTag})"
-                                        }
-                                        is UpdateCheckResult.UpdateAvailable -> {
-                                            statusIsError = false
-                                            availableUpdate = result
-                                            val mb = String.format("%.1f MB", result.sizeBytes / (1024f * 1024f))
-                                            updateStatus = "Update ready: ${result.latestTag} ($mb)"
-                                        }
-                                        is UpdateCheckResult.AuthRequired -> {
-                                            statusIsError = true
-                                            showTokenField = true
-                                            updateStatus = "Authentication required — enter a read-only GitHub token below."
-                                        }
-                                        is UpdateCheckResult.Error -> {
-                                            statusIsError = true
-                                            updateStatus = result.message
-                                        }
-                                    }
-                                }
-                            }
-                        },
-                    contentAlignment = Alignment.Center
+        AnimatedVisibility(visible = !compactForIme) {
+            Column {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = if (checking) "…" else "↓",
+                        "ETHERNETWIZARD",
                         color = EwGreen,
                         fontFamily = FontFamily.Monospace,
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.Bold
+                        fontSize = 11.sp,
+                        letterSpacing = 1.5.sp
                     )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Text(
+                            "v${BuildConfig.VERSION_NAME}",
+                            color = EwSubText,
+                            fontFamily = FontFamily.Monospace,
+                            fontSize = 11.5.sp
+                        )
+                        // Inline update check button (↓) — comfortable 42dp touch target
+                        Box(
+                            modifier = Modifier
+                                .size(42.dp)
+                                .clip(RoundedCornerShape(9.dp))
+                                .background(if (checking || availableUpdate != null) Color(0xFF142E1B) else Color(0xFF1A201C))
+                                .border(1.2.dp, if (availableUpdate != null || checking) EwGreen else Color(0x8800FF41), RoundedCornerShape(9.dp))
+                                .clickable(enabled = !checking && !downloading) {
+                                    checking = true
+                                    statusIsError = false
+                                    availableUpdate = null
+                                    updateStatus = "Checking for updates..."
+                                    val activeToken = tokenInput.trim()
+                                    if (activeToken.isNotEmpty()) {
+                                        InAppUpdater.saveToken(context, activeToken)
+                                    }
+                                    updateExecutor.execute {
+                                        val result = InAppUpdater.checkLatestRelease(BuildConfig.VERSION_NAME, activeToken)
+                                        mainHandler.post {
+                                            checking = false
+                                            when (result) {
+                                                is UpdateCheckResult.UpToDate -> {
+                                                    statusIsError = false
+                                                    updateStatus = "✓ Up to date (${result.latestTag})"
+                                                }
+                                                is UpdateCheckResult.UpdateAvailable -> {
+                                                    statusIsError = false
+                                                    availableUpdate = result
+                                                    val mb = String.format("%.1f MB", result.sizeBytes / (1024f * 1024f))
+                                                    updateStatus = "Update ready: ${result.latestTag} ($mb)"
+                                                }
+                                                is UpdateCheckResult.AuthRequired -> {
+                                                    statusIsError = true
+                                                    showTokenField = true
+                                                    updateStatus = "Authentication required — enter a read-only GitHub token below."
+                                                }
+                                                is UpdateCheckResult.Error -> {
+                                                    statusIsError = true
+                                                    updateStatus = result.message
+                                                }
+                                            }
+                                        }
+                                    }
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = if (checking) "…" else "↓",
+                                color = EwGreen,
+                                fontFamily = FontFamily.Monospace,
+                                fontSize = 20.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
                 }
+
+                Spacer(Modifier.height(4.dp))
+                Text("Wizards Keyboard", color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(3.dp))
+                Text("Forged in curiosity. Wired for the impossible.", color = EwSubText, fontSize = 12.5.sp)
+                Spacer(Modifier.height(10.dp))
             }
         }
 
-        Spacer(Modifier.height(4.dp))
-        Text("Wizards Keyboard", color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.Bold)
-        Spacer(Modifier.height(3.dp))
-        Text("Forged in curiosity. Wired for the impossible.", color = EwSubText, fontSize = 12.5.sp)
-
         // Inline update status / download controls (only visible after tapping ↓)
         AnimatedVisibility(visible = updateStatus != null || downloading || availableUpdate != null || showTokenField) {
-            Column(modifier = Modifier.padding(top = 10.dp)) {
+            Column(modifier = Modifier.padding(bottom = 10.dp)) {
                 updateStatus?.let { msg ->
                     Text(
                         text = msg,
@@ -562,11 +641,11 @@ private fun WizardsHeroCard() {
         }
 
         // Live test field directly below motto inside the same panel
-        Spacer(Modifier.height(12.dp))
         OutlinedTextField(
             value = sandboxText,
             onValueChange = { sandboxText = it },
             modifier = Modifier.fillMaxWidth(),
+            singleLine = compactForIme,
             placeholder = { Text("Tap here to test Wizards Keyboard live...", color = EwSubText, fontSize = 13.sp) },
             colors = OutlinedTextFieldDefaults.colors(
                 focusedBorderColor = EwGreen,
@@ -640,7 +719,12 @@ private fun CollapsibleDropdownCard(
 }
 
 @Composable
-private fun ActivationGuideDropdown(onOpenImeSettings: () -> Unit, onShowImePicker: () -> Unit) {
+private fun ActivationGuideDropdown(
+    micGranted: Boolean,
+    onOpenImeSettings: () -> Unit,
+    onShowImePicker: () -> Unit,
+    onRequestMicPermission: () -> Unit
+) {
     val context = LocalContext.current
     val imm = context.getSystemService(android.content.Context.INPUT_METHOD_SERVICE) as? InputMethodManager
     val isEnabled = imm?.enabledInputMethodList?.any { it.packageName == context.packageName } == true
@@ -677,6 +761,28 @@ private fun ActivationGuideDropdown(onOpenImeSettings: () -> Unit, onShowImePick
         ) {
             Text("SWITCH KEYBOARD NOW", fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold)
         }
+        Spacer(Modifier.height(10.dp))
+        Text(
+            text = if (micGranted) {
+                "3. On-device Voice Input microphone access is granted (tap Mic in Wizard mode)."
+            } else {
+                "3. Optional: Enable on-device Voice Input for the Wizard mode Mic key."
+            },
+            color = if (micGranted) EwGreen else EwText,
+            fontSize = 13.sp
+        )
+        if (!micGranted) {
+            Spacer(Modifier.height(8.dp))
+            Button(
+                onClick = onRequestMicPermission,
+                modifier = Modifier.fillMaxWidth(),
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1A1E1C), contentColor = EwGreen),
+                border = BorderStroke(1.dp, EwBorder),
+                shape = RoundedCornerShape(8.dp)
+            ) {
+                Text("ALLOW ON-DEVICE VOICE INPUT", fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold)
+            }
+        }
     }
 }
 
@@ -689,6 +795,7 @@ private fun PrivacyByDesignDropdown() {
         Text(
             "• Never logs, transmits, or persists typed text, passwords, or clipboard contents.\n" +
                 "• Production release builds declare zero INTERNET permission; cloud backup is disabled.\n" +
+                "• Optional RECORD_AUDIO is tap-to-talk only and uses Android's on-device speech recognizer (no background listening, no audio stored or uploaded).\n" +
                 "• Automatically masks landscape preview and suppresses suggestions in password fields.\n" +
                 "• Zero analytics, advertising, or crash-tracking SDKs.",
             color = EwText,

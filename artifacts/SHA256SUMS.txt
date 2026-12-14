@@ -1,2 +1,2 @@
-bee349d035e8fba6acbe180c7d4196cd232a12b00ecd46627e6bd67b00a1f02a  wizards-keyboard-debug.apk
-859455d924ddb8896f6f16958d92a89348dda48b5fb09d8dabc7fa8bab750af9  wizards-keyboard-debug.aab
+86aa2f27a16cce5fcf8545a644cbdc89a965b606949b5782ba504266f7b2a3d8  wizards-keyboard-debug.apk
+8affbaf9eede17fbb4505382889476a8f90f42efee7b1bbd73dc09774ea9db66  wizards-keyboard-debug.aab

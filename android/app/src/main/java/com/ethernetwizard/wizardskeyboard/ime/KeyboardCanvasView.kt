@@ -84,9 +84,16 @@ class KeyboardCanvasView(context: Context) : View(context) {
     private var rightInsetPx: Int = 0
     private var bottomInsetPx: Int = 0
 
-    // Spacebar profile-name display banner (shown for 3 seconds after swiping Spacebar)
+    // Spacebar status banner (shown for 3 seconds after swiping Spacebar, or briefly for voice status)
     private var modeLabelUntilMs: Long = 0L
-    private val clearModeLabelRunnable = Runnable { invalidate() }
+    private var spaceBannerText: String? = null
+    private val clearModeLabelRunnable = Runnable {
+        spaceBannerText = null
+        invalidate()
+    }
+
+    // Active on-device voice dictation visual state
+    private var voiceListening: Boolean = false
 
     // Transient in-memory landscape input preview (never persisted or logged)
     private var previewBeforeCursor: String = ""
@@ -213,9 +220,34 @@ class KeyboardCanvasView(context: Context) : View(context) {
     }
 
     fun showModeNameOnSpacebar() {
-        modeLabelUntilMs = SystemClock.uptimeMillis() + 3000L
+        showSpacebarBanner(currentMode.displayName, 3000L)
+    }
+
+    fun showSpacebarBanner(label: String, durationMs: Long = 2500L) {
+        spaceBannerText = label
+        modeLabelUntilMs = SystemClock.uptimeMillis() + durationMs
         mainHandler.removeCallbacks(clearModeLabelRunnable)
-        mainHandler.postDelayed(clearModeLabelRunnable, 3020L)
+        mainHandler.postDelayed(clearModeLabelRunnable, durationMs + 20L)
+        invalidate()
+    }
+
+    fun setVoiceListening(listening: Boolean, partialText: String? = null) {
+        voiceListening = listening
+        if (listening) {
+            val snippet = partialText?.trim().orEmpty()
+            spaceBannerText = if (snippet.isNotEmpty()) {
+                val tail = if (snippet.length > 22) "…" + snippet.takeLast(21) else snippet
+                "● $tail"
+            } else {
+                "● LISTENING..."
+            }
+            modeLabelUntilMs = SystemClock.uptimeMillis() + 60_000L
+            mainHandler.removeCallbacks(clearModeLabelRunnable)
+        } else if (spaceBannerText?.startsWith("●") == true) {
+            spaceBannerText = null
+            modeLabelUntilMs = 0L
+            mainHandler.removeCallbacks(clearModeLabelRunnable)
+        }
         invalidate()
     }
 
@@ -241,6 +273,8 @@ class KeyboardCanvasView(context: Context) : View(context) {
         cancelAllTimers()
         mainHandler.removeCallbacks(clearModeLabelRunnable)
         modeLabelUntilMs = 0L
+        spaceBannerText = null
+        voiceListening = false
         activePointers.clear()
         keyGlowStartMs.clear()
         activePulses.clear()
@@ -387,6 +421,7 @@ class KeyboardCanvasView(context: Context) : View(context) {
             val modKey = if (spec.kind == KeyKind.MODIFIER) ModifierKey.fromCode(spec.code) else null
             val modState = if (modKey != null) modifiers.stateOf(modKey) else ModifierState.OFF
             val isActiveEmojiTab = isEmojiPicker && spec.code == "EMOJI_CAT_$activeEmojiCategory"
+            val isActiveMic = voiceListening && spec.code == "VOICE_INPUT"
 
             // Arcane Glow decay factor
             var glowFrac = 0f
@@ -433,7 +468,7 @@ class KeyboardCanvasView(context: Context) : View(context) {
             val keyRadius = if (isPillKey) min(scratchRect.height() / 2f, dp(24f)) else cornerR
             val isFnKey = spec.kind != KeyKind.CHAR && spec.code != "KEY_SPACE"
             val baseFill = when {
-                modState == ModifierState.LOCKED -> c.keyLocked
+                modState == ModifierState.LOCKED || isActiveMic -> c.keyLocked
                 modState == ModifierState.LATCHED || modState == ModifierState.HELD || isActiveEmojiTab -> c.keyLatched
                 isPressed -> c.keyPressed
                 isEnter -> c.keyEnter
@@ -450,9 +485,9 @@ class KeyboardCanvasView(context: Context) : View(context) {
             }
             canvas.drawRoundRect(scratchRect, keyRadius, keyRadius, keyFillPaint)
 
-            // Outer glow halo when animated (pressed key, active modifier, or full-keyboard pulse crest)
-            if (animEnabled && (settings.arcaneGlowEnabled || settings.spellPulseEnabled) && (glowFrac > 0.05f || pulseFrac > 0.12f || modState.isActive)) {
-                val rawStrength = max(glowFrac, max(pulseFrac * 0.8f, if (modState.isActive) 0.45f else 0f))
+            // Outer glow halo when animated (pressed key, active modifier, active mic, or full-keyboard pulse crest)
+            if (animEnabled && (settings.arcaneGlowEnabled || settings.spellPulseEnabled) && (glowFrac > 0.05f || pulseFrac > 0.12f || modState.isActive || isActiveMic)) {
+                val rawStrength = max(glowFrac, max(pulseFrac * 0.8f, if (modState.isActive || isActiveMic) 0.55f else 0f))
                 val alpha = (rawStrength * 145f * intensity).toInt().coerceIn(0, 185)
                 val haloColor = if (pulseFrac > glowFrac && !modState.isActive) {
                     blendColors(c.glow, c.accentHighlight, 0.35f)
@@ -465,9 +500,9 @@ class KeyboardCanvasView(context: Context) : View(context) {
             }
 
             // Crisp keycap border
-            keyStrokePaint.strokeWidth = if (isPressed || modState.isActive || isActiveEmojiTab || pulseFrac > 0.25f) dp(1.5f) else dp(1.0f)
+            keyStrokePaint.strokeWidth = if (isPressed || modState.isActive || isActiveEmojiTab || isActiveMic || pulseFrac > 0.25f) dp(1.5f) else dp(1.0f)
             keyStrokePaint.color = when {
-                modState.isActive || isActiveEmojiTab -> if (animEnabled) c.accent else c.legendPrimary
+                modState.isActive || isActiveEmojiTab || isActiveMic -> if (animEnabled) c.accent else c.legendPrimary
                 isPressed -> if (animEnabled) c.accent else c.legendPrimary
                 glowFrac > 0.05f -> blendColors(c.borderQuiet, c.accent, glowFrac)
                 pulseFrac > 0.04f -> blendColors(c.borderQuiet, blendColors(c.accent, c.accentHighlight, 0.25f), pulseFrac.coerceAtMost(1f))
@@ -500,13 +535,13 @@ class KeyboardCanvasView(context: Context) : View(context) {
                 canvas.drawText(sub, scratchRect.right - dp(3.5f), scratchRect.top + dp(10.5f), subTextPaint)
             }
 
-            // Primary legend (or crisp custom vector icon for Shift/Backspace/Enter/Emoji symbols)
-            val isSpaceModeBanner = spec.code == "KEY_SPACE" && now < modeLabelUntilMs
-            val dispLabel = if (isSpaceModeBanner) currentMode.displayName else resolveDisplayLabel(spec)
+            // Primary legend (or crisp custom vector icon for Shift/Backspace/Enter/Emoji/Mic symbols)
+            val isSpaceModeBanner = spec.code == "KEY_SPACE" && (voiceListening || now < modeLabelUntilMs) && !spaceBannerText.isNullOrEmpty()
+            val dispLabel = if (isSpaceModeBanner) spaceBannerText!! else resolveDisplayLabel(spec)
             val legendColor = when {
                 isPressed -> Color.WHITE
                 isSpaceModeBanner -> c.accent
-                modState.isActive || isEnter -> c.accent
+                modState.isActive || isActiveMic || isEnter -> c.accent
                 isFnKey -> c.legendFunction
                 else -> c.legendPrimary
             }
@@ -731,6 +766,28 @@ class KeyboardCanvasView(context: Context) : View(context) {
                     cx + r * 0.46f, cy + r * 0.52f,
                     15f, 150f, false, iconStrokePaint
                 )
+                true
+            }
+            "🎤" -> {
+                val capW = s * 0.50f
+                val capTop = cy - s * 0.95f
+                val capBot = cy + s * 0.12f
+                scratchRect.set(cx - capW, capTop, cx + capW, capBot)
+                if (voiceListening) {
+                    canvas.drawRoundRect(scratchRect, capW, capW, iconFillPaint)
+                } else {
+                    canvas.drawRoundRect(scratchRect, capW, capW, iconStrokePaint)
+                }
+                // Cradle U-arc
+                val arcW = s * 0.88f
+                canvas.drawArc(
+                    cx - arcW, cy - s * 0.35f,
+                    cx + arcW, cy + s * 0.52f,
+                    0f, 180f, false, iconStrokePaint
+                )
+                // Stem & base
+                canvas.drawLine(cx, cy + s * 0.52f, cx, cy + s * 0.92f, iconStrokePaint)
+                canvas.drawLine(cx - s * 0.48f, cy + s * 0.92f, cx + s * 0.48f, cy + s * 0.92f, iconStrokePaint)
                 true
             }
             else -> false
