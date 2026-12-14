@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.6 (2026-12-13)
+
+- **Unified Wizards Keyboard Hero Panel:** Folded the in-app updater into a compact `↓` icon button in the top-right of the Wizards Keyboard card (removing the separate In-App Updates panel) and moved the live test box directly beneath the motto without the "Ephemeral Test Sandbox" header label.
+- **Priority-Ordered Dropdowns:** Ordered all six collapsible settings sections cleanly from top to bottom by priority (`Activation Guide`, `Default Keyboard Mode`, `Themes & Effects`, `Illumination & Motion`, `Geometry & Sizing`, `Privacy by Design`).
+
 ## 0.3.5 (2026-12-13)
 
 - **Moonlight / Sunshine / Omarchy Super Keybind Support:** Upgraded `InputDispatcher` with `KeyChordBuilder` to wrap every modified shortcut (`Super`, `Ctrl`, `Alt`, `Shift`) in real physical-keyboard modifier `KeyEvent` down/up pairs (`KEYCODE_META_LEFT` DOWN → target key DOWN → UP → `KEYCODE_META_LEFT` UP) so Moonlight Android → Sunshine → Linux/Hyprland/Omarchy reliably receives `Super+1..9`, `Super+Shift+1..9`, `Super+Space`, `Super+Enter`, `Super+W`, and all desktop chords.

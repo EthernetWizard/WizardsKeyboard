@@ -125,7 +125,6 @@ private fun WizardsSinglePageApp(
     onShowImePicker: () -> Unit
 ) {
     var settings by remember { mutableStateOf(settingsStore.load()) }
-    var sandboxText by remember { mutableStateOf("") }
     val imeVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
 
     fun updateSettings(transform: (WizardsSettings) -> WizardsSettings) {
@@ -134,7 +133,6 @@ private fun WizardsSinglePageApp(
         settingsStore.save(next)
     }
 
-    // Apply ONLY imePadding when keyboard is open (zero stacked navigationBars black gap above the keyboard!)
     val rootInsetsModifier = if (imeVisible) {
         Modifier.statusBarsPadding().imePadding()
     } else {
@@ -150,47 +148,12 @@ private fun WizardsSinglePageApp(
             .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        // 1. Brand Header
-        EwCardBox(highlight = true) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text("ETHERNETWIZARD", color = EwGreen, fontFamily = FontFamily.Monospace, fontSize = 11.sp, letterSpacing = 1.5.sp)
-                Text("v${BuildConfig.VERSION_NAME}", color = EwSubText, fontFamily = FontFamily.Monospace, fontSize = 11.sp)
-            }
-            Spacer(Modifier.height(4.dp))
-            Text("Wizards Keyboard", color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.Bold)
-            Spacer(Modifier.height(3.dp))
-            Text("Forged in curiosity. Wired for the impossible.", color = EwSubText, fontSize = 12.5.sp)
-        }
+        // 1. Unified Hero Panel: Brand + Compact Update Icon (↓) + Live Test Field
+        WizardsHeroCard()
 
-        // 2. Top Dropdowns: Activation Guide & In-App Updates right under Wizards Keyboard
+        // 2. Priority-Ordered Collapsible Dropdowns
         ActivationGuideDropdown(onOpenImeSettings, onShowImePicker)
-        InAppUpdateDropdown()
 
-        // 3. Ephemeral Test Sandbox (always visible for instant live testing)
-        EwCardBox(highlight = true) {
-            Text("EPHEMERAL TEST SANDBOX (NEVER SAVED)", color = EwGreen, fontFamily = FontFamily.Monospace, fontSize = 11.sp)
-            Spacer(Modifier.height(8.dp))
-            OutlinedTextField(
-                value = sandboxText,
-                onValueChange = { sandboxText = it },
-                modifier = Modifier.fillMaxWidth(),
-                placeholder = { Text("Tap here to test Wizards Keyboard live...", color = EwSubText, fontSize = 13.sp) },
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = EwGreen,
-                    unfocusedBorderColor = EwBorder,
-                    focusedTextColor = EwText,
-                    unfocusedTextColor = EwText,
-                    cursorColor = EwGreen
-                ),
-                textStyle = androidx.compose.ui.text.TextStyle(fontFamily = FontFamily.Monospace, fontSize = 14.sp)
-            )
-        }
-
-        // 4. Default Keyboard Mode Dropdown
         CollapsibleDropdownCard(
             title = "DEFAULT KEYBOARD MODE",
             badge = settings.defaultMode.displayName
@@ -227,7 +190,6 @@ private fun WizardsSinglePageApp(
             )
         }
 
-        // 5. Themes & Effects Dropdown (with Reset to Default)
         val activeThemeName = themes.firstOrNull { it.id == settings.themeId }?.name ?: "EthernetWizard"
         CollapsibleDropdownCard(
             title = "THEMES & EFFECTS",
@@ -298,7 +260,6 @@ private fun WizardsSinglePageApp(
             }
         }
 
-        // 6. Illumination & Motion Dropdown (with Reset to Default)
         CollapsibleDropdownCard(
             title = "ILLUMINATION & MOTION",
             badge = if (settings.effectiveAnimationsEnabled) "ON" else "OFF"
@@ -367,7 +328,6 @@ private fun WizardsSinglePageApp(
             }
         }
 
-        // 7. Geometry & Sizing Dropdown (with Reset to Default)
         CollapsibleDropdownCard(
             title = "GEOMETRY & SIZING",
             badge = "${(settings.heightScalePortrait * 100).toInt()}%"
@@ -415,10 +375,208 @@ private fun WizardsSinglePageApp(
             }
         }
 
-        // 8. Privacy by Design Dropdown
         PrivacyByDesignDropdown()
 
         Spacer(Modifier.height(12.dp))
+    }
+}
+
+@Composable
+private fun WizardsHeroCard() {
+    val context = LocalContext.current
+    var sandboxText by remember { mutableStateOf("") }
+    var checking by remember { mutableStateOf(false) }
+    var downloading by remember { mutableStateOf(false) }
+    var progress by remember { mutableIntStateOf(0) }
+    var updateStatus by remember { mutableStateOf<String?>(null) }
+    var statusIsError by remember { mutableStateOf(false) }
+    var availableUpdate by remember { mutableStateOf<UpdateCheckResult.UpdateAvailable?>(null) }
+    var showTokenField by remember { mutableStateOf(false) }
+    var tokenInput by remember { mutableStateOf(InAppUpdater.loadToken(context)) }
+
+    EwCardBox(highlight = true) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                "ETHERNETWIZARD",
+                color = EwGreen,
+                fontFamily = FontFamily.Monospace,
+                fontSize = 11.sp,
+                letterSpacing = 1.5.sp
+            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(
+                    "v${BuildConfig.VERSION_NAME}",
+                    color = EwSubText,
+                    fontFamily = FontFamily.Monospace,
+                    fontSize = 11.sp
+                )
+                // Compact inline update icon button (↓)
+                Box(
+                    modifier = Modifier
+                        .size(28.dp)
+                        .clip(RoundedCornerShape(7.dp))
+                        .background(if (checking || availableUpdate != null) Color(0xFF142E1B) else Color(0xFF1A1E1C))
+                        .border(1.dp, if (availableUpdate != null || checking) EwGreen else EwBorder, RoundedCornerShape(7.dp))
+                        .clickable(enabled = !checking && !downloading) {
+                            checking = true
+                            statusIsError = false
+                            availableUpdate = null
+                            updateStatus = "Checking for updates..."
+                            val activeToken = tokenInput.trim()
+                            if (activeToken.isNotEmpty()) {
+                                InAppUpdater.saveToken(context, activeToken)
+                            }
+                            updateExecutor.execute {
+                                val result = InAppUpdater.checkLatestRelease(BuildConfig.VERSION_NAME, activeToken)
+                                mainHandler.post {
+                                    checking = false
+                                    when (result) {
+                                        is UpdateCheckResult.UpToDate -> {
+                                            statusIsError = false
+                                            updateStatus = "✓ Up to date (${result.latestTag})"
+                                        }
+                                        is UpdateCheckResult.UpdateAvailable -> {
+                                            statusIsError = false
+                                            availableUpdate = result
+                                            val mb = String.format("%.1f MB", result.sizeBytes / (1024f * 1024f))
+                                            updateStatus = "Update ready: ${result.latestTag} ($mb)"
+                                        }
+                                        is UpdateCheckResult.AuthRequired -> {
+                                            statusIsError = true
+                                            showTokenField = true
+                                            updateStatus = "Authentication required — enter a read-only GitHub token below."
+                                        }
+                                        is UpdateCheckResult.Error -> {
+                                            statusIsError = true
+                                            updateStatus = result.message
+                                        }
+                                    }
+                                }
+                            }
+                        },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = if (checking) "…" else "↓",
+                        color = EwGreen,
+                        fontFamily = FontFamily.Monospace,
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+        }
+
+        Spacer(Modifier.height(4.dp))
+        Text("Wizards Keyboard", color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.height(3.dp))
+        Text("Forged in curiosity. Wired for the impossible.", color = EwSubText, fontSize = 12.5.sp)
+
+        // Inline update status / download controls (only visible after tapping ↓)
+        AnimatedVisibility(visible = updateStatus != null || downloading || availableUpdate != null || showTokenField) {
+            Column(modifier = Modifier.padding(top = 10.dp)) {
+                updateStatus?.let { msg ->
+                    Text(
+                        text = msg,
+                        color = if (statusIsError) Color(0xFFFFB830) else EwGreen,
+                        fontFamily = FontFamily.Monospace,
+                        fontSize = 11.5.sp
+                    )
+                }
+                if (downloading) {
+                    Spacer(Modifier.height(6.dp))
+                    LinearProgressIndicator(
+                        progress = { progress / 100f },
+                        modifier = Modifier.fillMaxWidth(),
+                        color = EwGreen,
+                        trackColor = Color(0xFF252B27)
+                    )
+                    Spacer(Modifier.height(3.dp))
+                    Text("Downloading... $progress%", color = EwGreen, fontFamily = FontFamily.Monospace, fontSize = 10.5.sp)
+                }
+                val upd = availableUpdate
+                if (upd != null) {
+                    Spacer(Modifier.height(8.dp))
+                    Button(
+                        onClick = {
+                            if (downloading) return@Button
+                            downloading = true
+                            progress = 0
+                            statusIsError = false
+                            updateStatus = "Downloading ${upd.latestTag}..."
+                            val activeToken = tokenInput.trim()
+                            updateExecutor.execute {
+                                val res = InAppUpdater.downloadApk(context, upd.assetApiUrl, activeToken) { pct ->
+                                    mainHandler.post { progress = pct }
+                                }
+                                mainHandler.post {
+                                    downloading = false
+                                    res.onSuccess { file ->
+                                        val note = InAppUpdater.launchApkInstaller(context, file)
+                                        updateStatus = note ?: "Installer opened for ${upd.latestTag}."
+                                    }.onFailure { err ->
+                                        statusIsError = true
+                                        updateStatus = err.message ?: "Download failed."
+                                    }
+                                }
+                            }
+                        },
+                        enabled = !downloading,
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = ButtonDefaults.buttonColors(containerColor = EwGreen, contentColor = Color.Black),
+                        shape = RoundedCornerShape(8.dp)
+                    ) {
+                        Text("DOWNLOAD & INSTALL ${upd.latestTag}", fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold)
+                    }
+                }
+                if (showTokenField) {
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedTextField(
+                        value = tokenInput,
+                        onValueChange = {
+                            tokenInput = it
+                            InAppUpdater.saveToken(context, it)
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true,
+                        visualTransformation = PasswordVisualTransformation(),
+                        placeholder = { Text("GitHub read-only token (stored locally only)", color = EwSubText, fontSize = 11.5.sp) },
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = EwGreen,
+                            unfocusedBorderColor = EwBorder,
+                            focusedTextColor = EwText,
+                            unfocusedTextColor = EwText,
+                            cursorColor = EwGreen
+                        ),
+                        textStyle = androidx.compose.ui.text.TextStyle(fontFamily = FontFamily.Monospace, fontSize = 12.sp)
+                    )
+                }
+            }
+        }
+
+        // Live test field directly below motto inside the same panel
+        Spacer(Modifier.height(12.dp))
+        OutlinedTextField(
+            value = sandboxText,
+            onValueChange = { sandboxText = it },
+            modifier = Modifier.fillMaxWidth(),
+            placeholder = { Text("Tap here to test Wizards Keyboard live...", color = EwSubText, fontSize = 13.sp) },
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedBorderColor = EwGreen,
+                unfocusedBorderColor = EwBorder,
+                focusedTextColor = EwText,
+                unfocusedTextColor = EwText,
+                cursorColor = EwGreen
+            ),
+            textStyle = androidx.compose.ui.text.TextStyle(fontFamily = FontFamily.Monospace, fontSize = 14.sp)
+        )
     }
 }
 
@@ -518,156 +676,6 @@ private fun ActivationGuideDropdown(onOpenImeSettings: () -> Unit, onShowImePick
             shape = RoundedCornerShape(8.dp)
         ) {
             Text("SWITCH KEYBOARD NOW", fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold)
-        }
-    }
-}
-
-@Composable
-private fun InAppUpdateDropdown() {
-    val context = LocalContext.current
-    var checking by remember { mutableStateOf(false) }
-    var downloading by remember { mutableStateOf(false) }
-    var progress by remember { mutableIntStateOf(0) }
-    var statusText by remember { mutableStateOf("Installed: v${BuildConfig.VERSION_NAME} (build ${BuildConfig.VERSION_CODE})") }
-    var statusIsError by remember { mutableStateOf(false) }
-    var availableUpdate by remember { mutableStateOf<UpdateCheckResult.UpdateAvailable?>(null) }
-    var showTokenField by remember { mutableStateOf(false) }
-    var tokenInput by remember { mutableStateOf(InAppUpdater.loadToken(context)) }
-
-    CollapsibleDropdownCard(
-        title = "IN-APP UPDATES",
-        badge = "v${BuildConfig.VERSION_NAME}"
-    ) {
-        Text(
-            text = statusText,
-            color = if (statusIsError) Color(0xFFFFB830) else EwText,
-            fontSize = 12.5.sp,
-            lineHeight = 18.sp
-        )
-
-        if (downloading) {
-            Spacer(Modifier.height(8.dp))
-            LinearProgressIndicator(
-                progress = { progress / 100f },
-                modifier = Modifier.fillMaxWidth(),
-                color = EwGreen,
-                trackColor = Color(0xFF252B27)
-            )
-            Spacer(Modifier.height(4.dp))
-            Text("Downloading APK... $progress%", color = EwGreen, fontFamily = FontFamily.Monospace, fontSize = 11.sp)
-        }
-
-        Spacer(Modifier.height(10.dp))
-        Button(
-            onClick = {
-                if (checking || downloading) return@Button
-                checking = true
-                statusIsError = false
-                availableUpdate = null
-                statusText = "Checking EthernetWizard/WizardsKeyboard..."
-                val activeToken = tokenInput.trim()
-                if (activeToken.isNotEmpty()) {
-                    InAppUpdater.saveToken(context, activeToken)
-                }
-                updateExecutor.execute {
-                    val result = InAppUpdater.checkLatestRelease(BuildConfig.VERSION_NAME, activeToken)
-                    mainHandler.post {
-                        checking = false
-                        when (result) {
-                            is UpdateCheckResult.UpToDate -> {
-                                statusIsError = false
-                                statusText = "✓ Up to date (${result.latestTag})"
-                            }
-                            is UpdateCheckResult.UpdateAvailable -> {
-                                statusIsError = false
-                                availableUpdate = result
-                                val mb = String.format("%.1f MB", result.sizeBytes / (1024f * 1024f))
-                                statusText = "New release ready: ${result.latestTag} ($mb)"
-                            }
-                            is UpdateCheckResult.AuthRequired -> {
-                                statusIsError = true
-                                showTokenField = true
-                                statusText = "GitHub authentication required — enter a read-only token below."
-                            }
-                            is UpdateCheckResult.Error -> {
-                                statusIsError = true
-                                statusText = result.message
-                            }
-                        }
-                    }
-                }
-            },
-            enabled = !checking && !downloading,
-            modifier = Modifier.fillMaxWidth(),
-            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF142E1B), contentColor = EwGreen),
-            border = BorderStroke(1.dp, EwGreen),
-            shape = RoundedCornerShape(8.dp)
-        ) {
-            Text(
-                if (checking) "CHECKING..." else "CHECK FOR UPDATES",
-                fontFamily = FontFamily.Monospace,
-                fontSize = 11.5.sp,
-                fontWeight = FontWeight.Bold
-            )
-        }
-
-        val upd = availableUpdate
-        if (upd != null) {
-            Spacer(Modifier.height(8.dp))
-            Button(
-                onClick = {
-                    if (downloading) return@Button
-                    downloading = true
-                    progress = 0
-                    statusIsError = false
-                    statusText = "Downloading ${upd.latestTag}..."
-                    val activeToken = tokenInput.trim()
-                    updateExecutor.execute {
-                        val res = InAppUpdater.downloadApk(context, upd.assetApiUrl, activeToken) { pct ->
-                            mainHandler.post { progress = pct }
-                        }
-                        mainHandler.post {
-                            downloading = false
-                            res.onSuccess { file ->
-                                val note = InAppUpdater.launchApkInstaller(context, file)
-                                statusText = note ?: "Installer opened for ${upd.latestTag}."
-                            }.onFailure { err ->
-                                statusIsError = true
-                                statusText = err.message ?: "Download failed."
-                            }
-                        }
-                    }
-                },
-                enabled = !downloading,
-                modifier = Modifier.fillMaxWidth(),
-                colors = ButtonDefaults.buttonColors(containerColor = EwGreen, contentColor = Color.Black),
-                shape = RoundedCornerShape(8.dp)
-            ) {
-                Text("DOWNLOAD & INSTALL ${upd.latestTag}", fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold)
-            }
-        }
-
-        if (showTokenField) {
-            Spacer(Modifier.height(10.dp))
-            OutlinedTextField(
-                value = tokenInput,
-                onValueChange = {
-                    tokenInput = it
-                    InAppUpdater.saveToken(context, it)
-                },
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true,
-                visualTransformation = PasswordVisualTransformation(),
-                placeholder = { Text("GitHub read-only token (stored locally only)", color = EwSubText, fontSize = 11.5.sp) },
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = EwGreen,
-                    unfocusedBorderColor = EwBorder,
-                    focusedTextColor = EwText,
-                    unfocusedTextColor = EwText,
-                    cursorColor = EwGreen
-                ),
-                textStyle = androidx.compose.ui.text.TextStyle(fontFamily = FontFamily.Monospace, fontSize = 12.sp)
-            )
         }
     }
 }
