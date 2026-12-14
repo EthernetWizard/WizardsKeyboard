@@ -1,0 +1,11 @@
+# Changelog
+
+## 0.3.0 (2026-12-13)
+
+Initial public release of **Wizards Keyboard** by EthernetWizard.
+
+- **Wizard & Terminal Modes:** Standard physical PC left-column arrangement (`Esc` above `` `~ `` → `Tab` → `Caps` → `Shift` → `Ctrl`) across a crisp 5-row full PC layout with `Fn` layer (`F1–F12`, navigation cluster, numpad), sticky/locked/held multitouch modifiers, and genuine balanced Android `KeyEvent` dispatch for Termux & SSH.
+- **Everyday Mode:** Clean mobile layout with dedicated top `1–0` number row, custom monochrome vector key icons, and a built-in 100% offline multi-category Emoji Picker (`144` emojis across 6 categories).
+- **Signature EthernetWizard Illumination:** Arcane Glow, Spell Pulse, Enchanted Border, Arcane Wake, and non-color modifier indicators across 7 official design-token themes (`EthernetWizard`, `Arcane`, `Overclock`, `Ember`, `Ghost`, `Obsidian`, `Classic Terminal`), with zero idle rendering callbacks.
+- **Horizontal Live Input Preview:** Shows live text and cursor at the top of the keyboard in landscape mode (automatically masked in password fields).
+- **Companion App & Privacy:** Native Jetpack Compose companion app (Android) and SwiftUI/UIKit source (iOS/iPadOS) with zero `INTERNET` permission in production release manifests (`RequestsOpenAccess = false` on iOS).

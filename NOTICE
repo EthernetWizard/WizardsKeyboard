@@ -1,0 +1,15 @@
+Wizards Keyboard
+Copyright (c) 2026 EthernetWizard (https://ethernetwizard.com)
+
+Wizards Keyboard is an independent native Kotlin (Android) and Swift (iOS)
+implementation. Its five-row layout landmarks and engineering practices were
+informed by reviewing the following open-source projects:
+
+- Hacker's Keyboard — Klaus Weidner & contributors (Apache License 2.0)
+  https://github.com/klausw/hackerskeyboard
+
+- Bucky — The Bucky Authors (Apache License 2.0)
+  https://github.com/DimiVlachos/bucky
+
+No upstream source files, dictionary binaries, audio files, or proprietary
+assets from either repository are redistributed in this codebase.

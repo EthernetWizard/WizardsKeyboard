@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+.DS_Store
+*.keystore
+*.jks
+local.properties
+.gradle/
+build/
+artifacts/*.apk
+artifacts/*.aab
+

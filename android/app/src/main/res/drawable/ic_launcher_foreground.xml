@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Outer keycap bezel -->
+    <path
+        android:fillColor="#1A1E1C"
+        android:strokeColor="#00FF41"
+        android:strokeWidth="2.4"
+        android:pathData="M34,24 L74,24 Q84,24 84,34 L84,74 Q84,84 74,84 L34,84 Q24,84 24,74 L24,34 Q24,24 34,24 Z" />
+    <!-- Geometric W glyph -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#00FF41"
+        android:strokeWidth="4.5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M36,41 L44,65 L54,48 L64,65 L72,41" />
+    <!-- Active modifier indicator bar -->
+    <path
+        android:fillColor="#00FF41"
+        android:pathData="M43,72 L65,72 Q66.5,72 66.5,73.5 Q66.5,75 65,75 L43,75 Q41.5,75 41.5,73.5 Q41.5,72 43,72 Z" />
+</vector>

@@ -1,0 +1,110 @@
+{
+  "schemaVersion": 1,
+  "description": "Platform-independent behavioral conformance fixtures for Wizards Keyboard input reducers (Android Kotlin & iOS Swift).",
+  "cases": [
+    {
+      "id": "basic_typing",
+      "description": "Ordinary lowercase typing commits exact Unicode characters.",
+      "layout": "wizard_portrait_adaptive",
+      "events": [
+        {"type": "tap", "keyId": "e"},
+        {"type": "tap", "keyId": "w"}
+      ],
+      "expectedOutputs": [
+        {"type": "commit_text", "text": "e"},
+        {"type": "commit_text", "text": "w"}
+      ]
+    },
+    {
+      "id": "shift_latch_oneshot",
+      "description": "Single Shift tap latches for one character then clears.",
+      "layout": "wizard_portrait_adaptive",
+      "events": [
+        {"type": "tap", "keyId": "shift"},
+        {"type": "tap", "keyId": "e"},
+        {"type": "tap", "keyId": "w"}
+      ],
+      "expectedOutputs": [
+        {"type": "commit_text", "text": "E"},
+        {"type": "commit_text", "text": "w"}
+      ],
+      "expectedModifiers": {"shift": "OFF"}
+    },
+    {
+      "id": "shift_double_tap_lock",
+      "description": "Double-tapping Shift locks uppercase until tapped again.",
+      "layout": "wizard_portrait_adaptive",
+      "events": [
+        {"type": "tap", "keyId": "shift"},
+        {"type": "tap", "keyId": "shift"},
+        {"type": "tap", "keyId": "e"},
+        {"type": "tap", "keyId": "w"},
+        {"type": "tap", "keyId": "shift"},
+        {"type": "tap", "keyId": "a"}
+      ],
+      "expectedOutputs": [
+        {"type": "commit_text", "text": "E"},
+        {"type": "commit_text", "text": "W"},
+        {"type": "commit_text", "text": "a"}
+      ],
+      "expectedModifiers": {"shift": "OFF"}
+    },
+    {
+      "id": "ctrl_latch_chord",
+      "description": "Latched Ctrl + C emits a Ctrl+C key event and clears Ctrl.",
+      "layout": "terminal_portrait",
+      "events": [
+        {"type": "tap", "keyId": "ctrl"},
+        {"type": "tap", "keyId": "c"}
+      ],
+      "expectedOutputs": [
+        {"type": "key_event", "key": "c", "ctrl": true, "alt": false, "shift": false, "super": false}
+      ],
+      "expectedModifiers": {"ctrl": "OFF"}
+    },
+    {
+      "id": "held_multitouch_ctrl_chord",
+      "description": "Holding Ctrl on pointer 0 while tapping d on pointer 1 emits Ctrl+D and clears on release.",
+      "layout": "terminal_portrait",
+      "events": [
+        {"type": "down", "pointerId": 0, "keyId": "ctrl"},
+        {"type": "down", "pointerId": 1, "keyId": "d"},
+        {"type": "up", "pointerId": 1, "keyId": "d"},
+        {"type": "up", "pointerId": 0, "keyId": "ctrl"}
+      ],
+      "expectedOutputs": [
+        {"type": "key_event", "key": "d", "ctrl": true, "alt": false, "shift": false, "super": false}
+      ],
+      "expectedModifiers": {"ctrl": "OFF"}
+    },
+    {
+      "id": "long_press_consumes_tap",
+      "description": "Long-pressing a key emits its alternate character and suppresses the primary tap on release.",
+      "layout": "wizard_portrait_adaptive",
+      "events": [
+        {"type": "down", "pointerId": 0, "keyId": "t"},
+        {"type": "long_press", "pointerId": 0, "keyId": "t"},
+        {"type": "up", "pointerId": 0, "keyId": "t"}
+      ],
+      "expectedOutputs": [
+        {"type": "commit_text", "text": "["}
+      ]
+    },
+    {
+      "id": "focus_loss_clears_modifiers",
+      "description": "Editor change or focus loss immediately clears all latched, locked, and held modifiers.",
+      "layout": "wizard_portrait_adaptive",
+      "events": [
+        {"type": "tap", "keyId": "ctrl"},
+        {"type": "tap", "keyId": "shift"},
+        {"type": "tap", "keyId": "shift"},
+        {"type": "focus_lost"},
+        {"type": "tap", "keyId": "a"}
+      ],
+      "expectedOutputs": [
+        {"type": "commit_text", "text": "a"}
+      ],
+      "expectedModifiers": {"ctrl": "OFF", "shift": "OFF", "alt": "OFF", "super": "OFF"}
+    }
+  ]
+}

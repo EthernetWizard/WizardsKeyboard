@@ -1,0 +1,2 @@
+f44b4a97b1899a09cfa36f3e6dfecece172f105ed367a1c9f1facadf5f1cf797  wizards-keyboard-debug.apk
+a3f15d4826c40705f931b95b2ff599b14e143aea9e22d1d77229619f318d1af7  wizards-keyboard-debug.aab
