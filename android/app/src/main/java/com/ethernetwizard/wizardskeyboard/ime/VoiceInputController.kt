@@ -6,6 +6,8 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
@@ -14,7 +16,7 @@ import androidx.core.content.ContextCompat
 /**
  * Tap-to-talk on-device speech recognizer for Wizards Keyboard.
  * Prefers Android 12+ on-device Tensor recognition with zero network requirement.
- * Never listens in the background and destroys the recognizer on stop/hide.
+ * Never listens in the background and destroys the recognizer on cancel/hide.
  */
 class VoiceInputController(
     private val context: Context,
@@ -24,13 +26,18 @@ class VoiceInputController(
     private val onError: (String) -> Unit,
     private val onNeedPermission: () -> Unit
 ) {
+    private val mainHandler = Handler(Looper.getMainLooper())
     private var recognizer: SpeechRecognizer? = null
+    private var lastPartialText: String = ""
+    private var resultDelivered: Boolean = false
+    private var finishFallbackRunnable: Runnable? = null
+
     var isListening: Boolean = false
         private set
 
     fun toggle() {
         if (isListening) {
-            stop()
+            finishListening()
             return
         }
         val granted = ContextCompat.checkSelfPermission(
@@ -45,13 +52,16 @@ class VoiceInputController(
     }
 
     private fun start() {
-        stop()
+        cancel()
         val sr = buildRecognizer()
         if (sr == null) {
             onError("No offline speech recognizer available")
             return
         }
         recognizer = sr
+        lastPartialText = ""
+        resultDelivered = false
+
         sr.setRecognitionListener(object : RecognitionListener {
             override fun onReadyForSpeech(params: Bundle?) {
                 isListening = true
@@ -59,22 +69,39 @@ class VoiceInputController(
             }
 
             override fun onPartialResults(partialResults: Bundle?) {
+                if (resultDelivered) return
                 val text = partialResults
                     ?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
                     ?.firstOrNull()
-                if (!text.isNullOrBlank()) onPartialText(text)
+                if (!text.isNullOrBlank()) {
+                    lastPartialText = text
+                    onPartialText(text)
+                }
             }
 
             override fun onResults(results: Bundle?) {
+                if (resultDelivered) return
+                resultDelivered = true
                 val spoken = results
                     ?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
                     ?.firstOrNull()
+                    ?.takeIf { it.isNotBlank() }
+                    ?: lastPartialText
                 cleanup()
-                if (!spoken.isNullOrBlank()) onFinalText(spoken)
+                if (spoken.isNotBlank()) onFinalText(spoken)
             }
 
             override fun onError(error: Int) {
+                if (resultDelivered) return
+                val fallback = lastPartialText.trim()
                 cleanup()
+                if (fallback.isNotEmpty() &&
+                    (error == SpeechRecognizer.ERROR_NO_MATCH || error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT)
+                ) {
+                    resultDelivered = true
+                    onFinalText(fallback)
+                    return
+                }
                 val label = when (error) {
                     SpeechRecognizer.ERROR_NO_MATCH -> "No speech detected"
                     SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> "Listening timed out"
@@ -120,16 +147,56 @@ class VoiceInputController(
         return null
     }
 
-    fun stop() {
+    /**
+     * User tapped Mic again while listening: tell recognizer to finalize so onResults fires
+     * (with a 650ms fallback to the latest partial transcript if onResults doesn't arrive).
+     */
+    fun finishListening() {
+        if (!isListening) return
+        isListening = false
+        onListeningChanged(false)
         try {
             recognizer?.stopListening()
+        } catch (_: Exception) {
+        }
+        cancelFallbackTimer()
+        val fallback = Runnable {
+            if (!resultDelivered) {
+                val pending = lastPartialText.trim()
+                resultDelivered = true
+                cleanup()
+                if (pending.isNotEmpty()) {
+                    onFinalText(pending)
+                }
+            }
+        }
+        finishFallbackRunnable = fallback
+        mainHandler.postDelayed(fallback, 650L)
+    }
+
+    /**
+     * Immediate teardown on focus loss, keyboard hide, or service destroy (never commits stale text).
+     */
+    fun cancel() {
+        resultDelivered = true
+        try {
+            recognizer?.cancel()
         } catch (_: Exception) {
         }
         cleanup()
     }
 
+    fun stop() = cancel()
+
+    private fun cancelFallbackTimer() {
+        finishFallbackRunnable?.let { mainHandler.removeCallbacks(it) }
+        finishFallbackRunnable = null
+    }
+
     private fun cleanup() {
+        cancelFallbackTimer()
         isListening = false
+        lastPartialText = ""
         onListeningChanged(false)
         try {
             recognizer?.destroy()

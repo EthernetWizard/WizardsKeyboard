@@ -61,6 +61,27 @@ object KeyChordBuilder {
     }
 
     /**
+     * Normalizes typographic Unicode punctuation produced by speech recognizers
+     * (smart quotes, apostrophes, dashes, ellipsis, non-breaking spaces) into
+     * clean US-QWERTY ASCII so every character maps to a physical KeyEvent.
+     */
+    fun normalizeForPhysicalTyping(text: String): String {
+        val sb = StringBuilder(text.length)
+        for (ch in text) {
+            when (ch) {
+                '\u2018', '\u2019', '\u02BC', '\u2032' -> sb.append('\'')
+                '\u201C', '\u201D', '\u2033' -> sb.append('"')
+                '\u2013', '\u2014', '\u2212' -> sb.append('-')
+                '\u2026' -> sb.append("...")
+                '\u00A0', '\u2009', '\u202F' -> sb.append(' ')
+                '\r' -> Unit
+                else -> sb.append(ch)
+            }
+        }
+        return sb.toString()
+    }
+
+    /**
      * Maps any US-QWERTY character (including shifted symbols and uppercase letters)
      * to its physical base KeyEvent keycode + whether Shift is required.
      */
@@ -227,6 +248,24 @@ class InputDispatcher {
             )
             sendChord(ic, steps)
         }
+    }
+
+    fun sendSingleStep(ic: InputConnection, step: KeyChordStep) {
+        val now = SystemClock.uptimeMillis()
+        val flags = KeyEvent.FLAG_SOFT_KEYBOARD or KeyEvent.FLAG_KEEP_TOUCH_MODE
+        val action = if (step.isDown) KeyEvent.ACTION_DOWN else KeyEvent.ACTION_UP
+        val event = KeyEvent(
+            now,
+            now,
+            action,
+            step.keyCode,
+            0,
+            step.metaState,
+            KeyCharacterMap.VIRTUAL_KEYBOARD,
+            0,
+            flags
+        )
+        ic.sendKeyEvent(event)
     }
 
     private fun sendChord(ic: InputConnection, steps: List<KeyChordStep>) {

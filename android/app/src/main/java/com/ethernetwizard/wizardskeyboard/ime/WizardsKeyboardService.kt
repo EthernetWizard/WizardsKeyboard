@@ -47,6 +47,48 @@ class WizardsKeyboardService : InputMethodService(), KeyboardViewListener {
     private val localAfter = StringBuilder()
     private var hostSupportsReadableText: Boolean = false
 
+    // Paced physical keystroke queue for remote-desktop / TYPE_NULL voice dictation.
+    // Prevents overflowing Linux uinput/evdev's 64-event kernel ring buffer (SYN_DROPPED)
+    // or Moonlight UDP packet reordering when dictating full sentences.
+    private data class PacedKeyItem(
+        val step: KeyChordStep?,
+        val fallbackCommitChar: String?,
+        val previewChar: Char?,
+        val delayAfterMs: Long
+    )
+    private val pacedQueue = ArrayDeque<PacedKeyItem>()
+    private var pacedDrainScheduled = false
+    private val pacedDrainRunnable = object : Runnable {
+        override fun run() {
+            pacedDrainScheduled = false
+            val item = pacedQueue.removeFirstOrNull()
+            if (item == null) {
+                syncLandscapeInputPreview()
+                return
+            }
+            val ic = currentInputConnection
+            if (ic == null) {
+                cancelPacedVoiceStream()
+                return
+            }
+            if (item.step != null) {
+                dispatcher.sendSingleStep(ic, item.step)
+            } else if (item.fallbackCommitChar != null) {
+                ic.commitText(item.fallbackCommitChar, 1)
+            }
+            if (item.previewChar != null) {
+                updateLocalPreviewForAction(OutputAction.CommitText(item.previewChar.toString()))
+                syncLandscapeInputPreview()
+            }
+            if (pacedQueue.isNotEmpty()) {
+                pacedDrainScheduled = true
+                mainHandler.postDelayed(this, item.delayAfterMs)
+            } else {
+                schedulePreviewSync()
+            }
+        }
+    }
+
     private val prefsListener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
         settings = settingsStore.load()
         refreshView()
@@ -119,7 +161,8 @@ class WizardsKeyboardService : InputMethodService(), KeyboardViewListener {
 
     override fun onStartInput(attribute: EditorInfo?, restarting: Boolean) {
         super.onStartInput(attribute, restarting)
-        voiceController.stop()
+        voiceController.cancel()
+        cancelPacedVoiceStream()
         engine.onFocusLost()
         clearLocalPreviewBuffer()
         settings = settingsStore.load()
@@ -153,7 +196,8 @@ class WizardsKeyboardService : InputMethodService(), KeyboardViewListener {
     }
 
     override fun onFinishInputView(finishingInput: Boolean) {
-        voiceController.stop()
+        voiceController.cancel()
+        cancelPacedVoiceStream()
         engine.onFocusLost()
         clearLocalPreviewBuffer()
         keyboardView?.clearTransientState()
@@ -161,7 +205,8 @@ class WizardsKeyboardService : InputMethodService(), KeyboardViewListener {
     }
 
     override fun onFinishInput() {
-        voiceController.stop()
+        voiceController.cancel()
+        cancelPacedVoiceStream()
         engine.onFocusLost()
         clearLocalPreviewBuffer()
         keyboardView?.clearTransientState()
@@ -175,7 +220,8 @@ class WizardsKeyboardService : InputMethodService(), KeyboardViewListener {
     }
 
     override fun onDestroy() {
-        voiceController.stop()
+        voiceController.cancel()
+        cancelPacedVoiceStream()
         settingsStore.unregisterListener(prefsListener)
         engine.onFocusLost()
         clearLocalPreviewBuffer()
@@ -254,21 +300,60 @@ class WizardsKeyboardService : InputMethodService(), KeyboardViewListener {
 
     private fun commitSpokenText(spoken: String) {
         val ic = currentInputConnection ?: return
-        val trimmed = spoken.trim()
-        if (trimmed.isEmpty()) return
+        val normalized = KeyChordBuilder.normalizeForPhysicalTyping(spoken).trim()
+        if (normalized.isEmpty()) return
+
+        // Add a leading space when dictating right after existing text without trailing whitespace
+        val prevChar = ic.getTextBeforeCursor(1, 0)?.lastOrNull() ?: localBefore.lastOrNull()
+        val needsLeadingSpace = prevChar != null && !prevChar.isWhitespace()
+        val payload = if (needsLeadingSpace) " $normalized" else normalized
 
         if (editorProfile.isRemoteDesktopHost || editorProfile.isRawTypeNull) {
-            // Stream character-by-character as genuine physical KeyEvents for Moonlight/Sunshine/Omarchy
-            for (ch in trimmed) {
-                val action = OutputAction.CommitText(ch.toString())
-                dispatcher.dispatch(ic, action, editorProfile)
-                updateLocalPreviewForAction(action)
+            // Pace every physical KeyEvent step across mainHandler so Moonlight -> Sunshine -> Linux uinput/evdev
+            // never overflows its 64-event kernel buffer or scrambles Shift transitions.
+            for (ch in payload) {
+                val mapped = KeyChordBuilder.charToPhysicalKey(ch)
+                if (mapped != null) {
+                    val (keyCode, needsShift) = mapped
+                    val steps = KeyChordBuilder.buildChord(keyCode = keyCode, shift = needsShift)
+                    for ((idx, step) in steps.withIndex()) {
+                        val isLastStep = idx == steps.lastIndex
+                        pacedQueue.addLast(
+                            PacedKeyItem(
+                                step = step,
+                                fallbackCommitChar = null,
+                                previewChar = if (isLastStep) ch else null,
+                                delayAfterMs = if (isLastStep) 14L else 6L
+                            )
+                        )
+                    }
+                } else {
+                    pacedQueue.addLast(
+                        PacedKeyItem(
+                            step = null,
+                            fallbackCommitChar = ch.toString(),
+                            previewChar = ch,
+                            delayAfterMs = 14L
+                        )
+                    )
+                }
+            }
+            if (!pacedDrainScheduled && pacedQueue.isNotEmpty()) {
+                pacedDrainScheduled = true
+                // Brief 25ms settle after recognizer finishes before first physical Shift/key event
+                mainHandler.postDelayed(pacedDrainRunnable, 25L)
             }
         } else {
-            ic.commitText(trimmed, 1)
-            updateLocalPreviewForAction(OutputAction.CommitText(trimmed))
+            ic.commitText(payload, 1)
+            updateLocalPreviewForAction(OutputAction.CommitText(payload))
+            schedulePreviewSync()
         }
-        schedulePreviewSync()
+    }
+
+    private fun cancelPacedVoiceStream() {
+        mainHandler.removeCallbacks(pacedDrainRunnable)
+        pacedQueue.clear()
+        pacedDrainScheduled = false
     }
 
     private fun updateLocalPreviewForAction(action: OutputAction) {

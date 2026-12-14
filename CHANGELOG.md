@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.1 (2026-12-13)
+
+- **Fixed Speech-to-Text Input Delivery over Moonlight / Sunshine / Omarchy:**
+  - Replaced zero-delay synchronous KeyEvent bursting with a paced hardware-keystroke queue (`6ms` between chord steps, `14ms` between characters) so Linux `uinput`/`evdev`'s 64-event kernel buffer never drops mid-sentence characters or doubles shifted capitals.
+  - Added Unicode speech-punctuation normalization (`’`/`‘` → `'`, `“`/`”` → `"`, `—`/`–` → `-`, `…` → `...`, NBSP → space) so every dictated character maps cleanly to a physical US-QWERTY KeyEvent.
+  - Fixed tapping `🎤` a second time to finish dictation cleanly (waits for final transcript with partial-text fallback instead of discarding speech on stop) and added automatic spacing between consecutive dictations.
+
 ## 0.4.0 (2026-12-13)
 
 - **On-Device Voice Input (`🎤`) in Wizard Mode:** Added a crisp monochrome vector microphone key to the Wizard mode top bar (`Esc`, `Tab`, `Ctrl`, `Alt`, `Fn`, `◀`, `▲`, `▼`, `▶`, `🎤`) powered by Android 12+ `SpeechRecognizer.createOnDeviceSpeechRecognizer` (100% offline Pixel on-device speech recognition, tap-to-talk only, zero `INTERNET` permission in release builds). Spoken dictation streams cleanly as physical PC `KeyEvent`s into Moonlight → Sunshine → Omarchy as well as normal Android apps.

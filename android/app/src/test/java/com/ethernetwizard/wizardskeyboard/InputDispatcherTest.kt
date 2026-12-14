@@ -94,4 +94,14 @@ class InputDispatcherTest {
         assertTrue(moonlight.suppressSuggestions)
         assertFalse(moonlight.isTerminalHost)
     }
+
+    @Test
+    fun normalizesTypographicSpeechPunctuationToPhysicalAsciiKeys() {
+        val raw = "The input isn\u2019t \u201Cworking\u201D \u2014 speech\u2026\u00A0ok"
+        val normalized = KeyChordBuilder.normalizeForPhysicalTyping(raw)
+        assertEquals("The input isn't \"working\" - speech... ok", normalized)
+        for (ch in normalized) {
+            assertTrue("Expected physical key mapping for '$ch'", KeyChordBuilder.charToPhysicalKey(ch) != null)
+        }
+    }
 }
