@@ -143,6 +143,7 @@ object KeyChordBuilder {
         "KEY_PGUP" -> KeyEvent.KEYCODE_PAGE_UP
         "KEY_PGDN" -> KeyEvent.KEYCODE_PAGE_DOWN
         "KEY_INSERT" -> KeyEvent.KEYCODE_INSERT
+        "KEY_PRTSC" -> KeyEvent.KEYCODE_SYSRQ
         "KEY_F1" -> KeyEvent.KEYCODE_F1
         "KEY_F2" -> KeyEvent.KEYCODE_F2
         "KEY_F3" -> KeyEvent.KEYCODE_F3

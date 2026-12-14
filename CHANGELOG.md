@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.3 (2026-12-13)
+
+- **Landscape Top-Bar Microphone (`🎤`) & Print Screen (`PrtSc`):** Placed a dedicated on-device microphone button all the way to the right of the horizontal `Type here...` bar (so Terminal mode and all landscape layouts have instant one-tap voice input), paired with a dedicated **`PrtSc`** key right beside it.
+- **Full Print Screen (`KEYCODE_SYSRQ`) + Modifier Chord Support:** Added `PrtSc` both on the landscape top bar and on the `Fn` layer (`wizard_fn`, alongside `Shift`/`Ctrl`/`Alt`/`Super`) so plain `Print`, `Shift+Print`, `Ctrl+Print`, `Alt+Print`, and `Super+Print` screenshot shortcuts work cleanly over Moonlight → Sunshine → Omarchy.
+
 ## 0.4.2 (2026-12-13)
 
 - **Transparent Horizontal (Landscape) Mode:** Made the keyboard truly translucent in landscape mode so you can clearly see your PC screen (Moonlight / Sunshine / Omarchy) or underlying app right behind the keys while typing sideways:

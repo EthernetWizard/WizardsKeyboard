@@ -42,6 +42,8 @@ class LayoutAndThemeValidationTest {
         assertTrue(fnKeys.containsKey("ins"))
         assertTrue(fnKeys.containsKey("del"))
         assertTrue(fnKeys.containsKey("caps"))
+        assertTrue(fnKeys.containsKey("prtsc"))
+        assertEquals("KEY_PRTSC", fnKeys["prtsc"]!!.code)
 
         // Verify standard PC left column on wizard_14u: grave -> tab -> caps -> lshift -> ctrl
         val pcRows = layouts["wizard_14u"]!!.rows

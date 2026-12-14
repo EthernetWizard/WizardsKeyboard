@@ -80,6 +80,20 @@ class KeyboardCanvasView(context: Context) : View(context) {
     private val computedKeys = mutableListOf<ComputedKey>()
     private val previewBarRect = RectF()
     private val previewBarHeightPx: Float = dp(36f)
+    private val landscapeBarPrtScSpec = KeySpec(
+        id = "bar_prtsc",
+        label = "PrtSc",
+        kind = KeyKind.FUNCTION,
+        code = "KEY_PRTSC",
+        a11y = "Print Screen"
+    )
+    private val landscapeBarMicSpec = KeySpec(
+        id = "bar_mic",
+        label = "🎤",
+        kind = KeyKind.ACTION,
+        code = "VOICE_INPUT",
+        a11y = "Voice input"
+    )
     private var leftInsetPx: Int = 0
     private var rightInsetPx: Int = 0
     private var bottomInsetPx: Int = 0
@@ -338,10 +352,35 @@ class KeyboardCanvasView(context: Context) : View(context) {
         val gapX = dp(if (layout.dense) 2.5f else 5f)
         val gapY = dp(if (isLandscape) 4f else if (layout.dense) 4.5f else 6.5f)
 
-        // Optional landscape live input bar at the very top (no toolbar strip, no black dead layer)
+        // Optional landscape live input bar at the very top with PrtSc + Mic all the way to the right
         val bodyTop: Float
+        var idx = 0
         if (isLandscape) {
-            previewBarRect.set(padLeft + dp(2f), dp(4f), w - padRight - dp(2f), previewBarHeightPx - dp(2f))
+            val barTop = dp(4f)
+            val barBottom = previewBarHeightPx - dp(2f)
+            val barGap = dp(5f)
+            val micW = dp(42f)
+            val prtscW = dp(54f)
+            val barRight = w - padRight - dp(2f)
+            val micLeft = barRight - micW
+            val prtscRight = micLeft - barGap
+            val prtscLeft = prtscRight - prtscW
+            val previewRight = (prtscLeft - barGap).coerceAtLeast(padLeft + dp(60f))
+
+            previewBarRect.set(padLeft + dp(2f), barTop, previewRight, barBottom)
+
+            val prtscRect = RectF(prtscLeft, barTop, prtscRight, barBottom)
+            val prtscHit = RectF(prtscLeft - barGap / 2f, 0f, prtscRight + barGap / 2f, previewBarHeightPx)
+            computedKeys.add(
+                ComputedKey(idx++, landscapeBarPrtScSpec, prtscRect, prtscHit, prtscRect.centerX(), prtscRect.centerY())
+            )
+
+            val micRect = RectF(micLeft, barTop, barRight, barBottom)
+            val micHit = RectF(micLeft - barGap / 2f, 0f, w.toFloat(), previewBarHeightPx)
+            computedKeys.add(
+                ComputedKey(idx++, landscapeBarMicSpec, micRect, micHit, micRect.centerX(), micRect.centerY())
+            )
+
             bodyTop = previewBarHeightPx + dp(4f)
         } else {
             previewBarRect.setEmpty()
@@ -353,7 +392,6 @@ class KeyboardCanvasView(context: Context) : View(context) {
         val totalWeight = rowWeights.sum()
 
         var y = bodyTop
-        var idx = 0
         for ((rIdx, row) in layout.rows.withIndex()) {
             val rowH = availH * (rowWeights[rIdx] / totalWeight)
             val totalU = row.keys.sumOf { it.width.toDouble() }.toFloat().coerceAtLeast(1f)
@@ -577,7 +615,11 @@ class KeyboardCanvasView(context: Context) : View(context) {
                     val ty = scratchRect.centerY() - (fm.ascent + fm.descent) / 2f
                     canvas.drawText(dispLabel, scratchRect.centerX(), ty, emojiPaint)
                 } else {
-                    val effectiveFnSp = if (spec.id == "super" && !dense) 9.5f * settings.labelScale else fnSp
+                    val effectiveFnSp = when {
+                        spec.id == "bar_prtsc" || spec.id == "prtsc" -> 10.0f * settings.labelScale
+                        spec.id == "super" && !dense -> 9.5f * settings.labelScale
+                        else -> fnSp
+                    }
                     textPaint.textSize = sp(if (isFnKey) effectiveFnSp else primarySp)
                     textPaint.color = legendColor
                     val fm = textPaint.fontMetrics
