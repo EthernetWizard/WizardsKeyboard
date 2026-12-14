@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.1 (2026-12-13)
+
+- **New Wizard Hybrid Mode:** Wizard mode now combines the comfortable Everyday layout (dedicated top `1–0` number row, `?123`, `,`, `Space`, `.`, pill `↵`) with **`Super` in the Emoji slot**, a compact top power bar (`Esc`, `Tab`, `Ctrl`, `Alt`, `Fn`, `◀ ▲ ▼ ▶`), programming long-press symbols, and full `Fn` layer access — making all three modes (`Wizard` Hybrid, `Everyday` Pixel + Emoji, and `Terminal` 5-Row PC) genuinely distinct.
+
 ## 0.3.0 (2026-12-13)
 
 Initial public release of **Wizards Keyboard** by EthernetWizard.

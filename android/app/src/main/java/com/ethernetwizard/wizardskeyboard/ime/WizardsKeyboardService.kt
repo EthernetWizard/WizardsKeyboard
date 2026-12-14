@@ -238,12 +238,9 @@ class WizardsKeyboardService : InputMethodService(), KeyboardViewListener {
         }
         val id = when {
             snap.fn.isActive -> "wizard_fn"
-            activeMode == KeyboardMode.EVERYDAY && engine.symbolsLayerActive -> "everyday_symbols"
+            engine.symbolsLayerActive && activeMode != KeyboardMode.TERMINAL -> "everyday_symbols"
             activeMode == KeyboardMode.EVERYDAY -> "everyday_portrait"
-            activeMode == KeyboardMode.TERMINAL -> {
-                if (isLandscape || settings.densePortraitWizard) "wizard_14u" else "terminal_portrait"
-            }
-            isLandscape || settings.densePortraitWizard -> "wizard_14u"
+            activeMode == KeyboardMode.TERMINAL -> "wizard_14u"
             else -> "wizard_portrait_adaptive"
         }
         return assetsRepo.layouts[id] ?: assetsRepo.layouts.values.first()

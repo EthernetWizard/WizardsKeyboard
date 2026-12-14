@@ -272,10 +272,11 @@ class KeyboardCanvasView(context: Context) : View(context) {
         val baseRowDp = when {
             isLandscape -> 36f
             currentMode == KeyboardMode.EVERYDAY -> 48f
+            currentMode == KeyboardMode.WIZARD -> 45f
             layout?.dense == true -> 46f
-            else -> 50f
+            else -> 48f
         }
-        val compactRowDp = if (isLandscape) 30f else 36f
+        val compactRowDp = if (isLandscape) 30f else 34f
         val gapDp = if (isLandscape) 4f else if (layout?.dense == true) 4.5f else 6.5f
         val topHeaderPx = stripHeightPx + (if (isLandscape) previewBarHeightPx else 0f)
 
@@ -390,9 +391,9 @@ class KeyboardCanvasView(context: Context) : View(context) {
         val cornerR = dp(settings.cornerRadiusDp)
         val dense = layoutSpec?.dense == true
         val isEmojiPicker = layoutSpec?.id?.startsWith("emoji_") == true
-        val isEverydayReplica = currentMode == KeyboardMode.EVERYDAY && !isEmojiPicker
-        val primarySp = (if (dense) 12.5f else if (isEverydayReplica) 18.5f else 15.5f) * settings.labelScale
-        val fnSp = (if (dense) 9.0f else if (isEverydayReplica) 13.5f else 11.2f) * settings.labelScale
+        val isPixelPillStyle = !dense && !isEmojiPicker && (currentMode == KeyboardMode.EVERYDAY || currentMode == KeyboardMode.WIZARD)
+        val primarySp = (if (dense) 12.5f else if (isPixelPillStyle) 18.0f else 15.5f) * settings.labelScale
+        val fnSp = (if (dense) 9.0f else if (isPixelPillStyle) 12.0f else 11.2f) * settings.labelScale
         val subSp = (if (dense) 7.5f else 9.0f) * settings.labelScale
 
         // 5. Render each keycap
@@ -444,7 +445,7 @@ class KeyboardCanvasView(context: Context) : View(context) {
 
             // Surface & border colors
             val isEnter = spec.code == "KEY_ENTER"
-            val isPillKey = isEverydayReplica && (isEnter || spec.code == "LAYER_SYMBOLS" || spec.code == "LAYER_ALPHA")
+            val isPillKey = isPixelPillStyle && (isEnter || spec.code == "LAYER_SYMBOLS" || spec.code == "LAYER_ALPHA")
             val keyRadius = if (isPillKey) min(scratchRect.height() / 2f, dp(24f)) else cornerR
             val isFnKey = spec.kind != KeyKind.CHAR && spec.code != "KEY_SPACE"
             val baseFill = when {
@@ -525,7 +526,8 @@ class KeyboardCanvasView(context: Context) : View(context) {
                     val ty = scratchRect.centerY() - (fm.ascent + fm.descent) / 2f
                     canvas.drawText(dispLabel, scratchRect.centerX(), ty, emojiPaint)
                 } else {
-                    textPaint.textSize = sp(if (isFnKey) fnSp else primarySp)
+                    val effectiveFnSp = if (spec.id == "super" && !dense) 9.5f * settings.labelScale else fnSp
+                    textPaint.textSize = sp(if (isFnKey) effectiveFnSp else primarySp)
                     textPaint.color = legendColor
                     val fm = textPaint.fontMetrics
                     val ty = scratchRect.centerY() - (fm.ascent + fm.descent) / 2f

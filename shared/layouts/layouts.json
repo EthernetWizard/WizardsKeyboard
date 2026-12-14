@@ -3,7 +3,7 @@
   "layouts": [
     {
       "id": "wizard_portrait_adaptive",
-      "name": "Wizard (Portrait Adaptive)",
+      "name": "Wizard (Everyday + Terminal Hybrid)",
       "mode": "WIZARD",
       "dense": false,
       "rows": [
@@ -47,20 +47,20 @@
               "a11y": "Alt"
             },
             {
-              "id": "super",
-              "label": "Super",
+              "id": "fn",
+              "label": "Fn",
               "kind": "MODIFIER",
-              "code": "MOD_SUPER",
-              "width": 1.15,
+              "code": "MOD_FN",
+              "width": 1.0,
               "repeatable": false,
-              "a11y": "Super"
+              "a11y": "Function layer"
             },
             {
               "id": "left",
               "label": "◀",
               "kind": "NAVIGATION",
               "code": "KEY_LEFT",
-              "width": 0.85,
+              "width": 0.9,
               "repeatable": true,
               "a11y": "Left arrow"
             },
@@ -69,7 +69,7 @@
               "label": "▲",
               "kind": "NAVIGATION",
               "code": "KEY_UP",
-              "width": 0.85,
+              "width": 0.9,
               "repeatable": true,
               "a11y": "Up arrow"
             },
@@ -78,7 +78,7 @@
               "label": "▼",
               "kind": "NAVIGATION",
               "code": "KEY_DOWN",
-              "width": 0.85,
+              "width": 0.9,
               "repeatable": true,
               "a11y": "Down arrow"
             },
@@ -87,7 +87,7 @@
               "label": "▶",
               "kind": "NAVIGATION",
               "code": "KEY_RIGHT",
-              "width": 0.85,
+              "width": 0.9,
               "repeatable": true,
               "a11y": "Right arrow"
             }
@@ -572,13 +572,13 @@
         {
           "keys": [
             {
-              "id": "fn",
-              "label": "Fn",
-              "kind": "MODIFIER",
-              "code": "MOD_FN",
-              "width": 1.4,
+              "id": "sym",
+              "label": "?123",
+              "kind": "MODE_SWITCH",
+              "code": "LAYER_SYMBOLS",
+              "width": 1.5,
               "repeatable": false,
-              "a11y": "Function layer"
+              "a11y": "Symbols"
             },
             {
               "id": "comma",
@@ -593,11 +593,20 @@
               "longPressText": "<"
             },
             {
+              "id": "super",
+              "label": "Super",
+              "kind": "MODIFIER",
+              "code": "MOD_SUPER",
+              "width": 1.0,
+              "repeatable": false,
+              "a11y": "Super"
+            },
+            {
               "id": "space",
               "label": "Space",
               "kind": "ACTION",
               "code": "KEY_SPACE",
-              "width": 4.1,
+              "width": 4.0,
               "repeatable": true,
               "a11y": "Space"
             },
@@ -612,18 +621,6 @@
               "shiftLabel": ">",
               "shiftText": ">",
               "longPressText": ">"
-            },
-            {
-              "id": "minus",
-              "label": "-",
-              "kind": "CHAR",
-              "text": "-",
-              "width": 1.0,
-              "repeatable": false,
-              "a11y": "Hyphen",
-              "shiftLabel": "_",
-              "shiftText": "_",
-              "longPressText": "_"
             },
             {
               "id": "enter",

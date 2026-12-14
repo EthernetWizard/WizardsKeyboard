@@ -306,10 +306,13 @@ private fun ThemesAndSandboxTab(
                 }
             }
         }
-        Spacer(Modifier.height(10.dp))
-        SettingToggleRow("5-Row Horizontal PC Format in Portrait", settings.densePortraitWizard) { v ->
-            update { it.copy(densePortraitWizard = v) }
-        }
+        Spacer(Modifier.height(8.dp))
+        Text(
+            "Wizard: Everyday + Super & power bar hybrid · Everyday: Pixel layout + Emoji · Terminal: Full 5-row PC",
+            color = EwSubText,
+            fontSize = 11.5.sp,
+            lineHeight = 16.sp
+        )
     }
 
     EwCardBox {

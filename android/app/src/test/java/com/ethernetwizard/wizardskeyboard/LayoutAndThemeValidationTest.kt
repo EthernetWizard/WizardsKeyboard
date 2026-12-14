@@ -50,6 +50,13 @@ class LayoutAndThemeValidationTest {
         assertEquals("caps", pcRows[2].keys.first().id)
         assertEquals("lshift", pcRows[3].keys.first().id)
         assertEquals("ctrl", pcRows[4].keys.first().id)
+
+        // Verify Wizard Hybrid mirrors Everyday bottom row with Super in the Emoji slot (index 2)
+        val everydayBottom = layouts["everyday_portrait"]!!.rows.last().keys
+        val wizardBottom = layouts["wizard_portrait_adaptive"]!!.rows.last().keys
+        assertEquals("emoji", everydayBottom[2].id)
+        assertEquals("super", wizardBottom[2].id)
+        assertEquals(everydayBottom.size, wizardBottom.size)
     }
 
     @Test

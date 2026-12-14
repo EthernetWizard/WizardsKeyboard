@@ -57,7 +57,7 @@ def spacer(key_id, width=0.5):
 def build_wizard_portrait_adaptive():
     return {
         "id": "wizard_portrait_adaptive",
-        "name": "Wizard (Portrait Adaptive)",
+        "name": "Wizard (Everyday + Terminal Hybrid)",
         "mode": "WIZARD",
         "dense": False,
         "rows": [
@@ -66,11 +66,11 @@ def build_wizard_portrait_adaptive():
                 fn("tab", "Tab", "KEY_TAB", width=1.0, a11y="Tab"),
                 mod("ctrl", "Ctrl", "MOD_CTRL", width=1.1, a11y="Control"),
                 mod("alt", "Alt", "MOD_ALT", width=1.0, a11y="Alt"),
-                mod("super", "Super", "MOD_SUPER", width=1.15, a11y="Super"),
-                nav("left", "◀", "KEY_LEFT", width=0.85, a11y="Left arrow"),
-                nav("up", "▲", "KEY_UP", width=0.85, a11y="Up arrow"),
-                nav("down", "▼", "KEY_DOWN", width=0.85, a11y="Down arrow"),
-                nav("right", "▶", "KEY_RIGHT", width=0.85, a11y="Right arrow"),
+                mod("fn", "Fn", "MOD_FN", width=1.0, a11y="Function layer"),
+                nav("left", "◀", "KEY_LEFT", width=0.9, a11y="Left arrow"),
+                nav("up", "▲", "KEY_UP", width=0.9, a11y="Up arrow"),
+                nav("down", "▼", "KEY_DOWN", width=0.9, a11y="Down arrow"),
+                nav("right", "▶", "KEY_RIGHT", width=0.9, a11y="Right arrow"),
             ]},
             {"keys": [
                 ch("n1", "1", "!", "!"), ch("n2", "2", "@", "@"), ch("n3", "3", "#", "#"),
@@ -98,11 +98,11 @@ def build_wizard_portrait_adaptive():
                 fn("bksp", "⌫", "KEY_BACKSPACE", width=1.5, repeatable=True, a11y="Backspace"),
             ]},
             {"keys": [
-                mod("fn", "Fn", "MOD_FN", width=1.4, a11y="Function layer"),
+                fn("sym", "?123", "LAYER_SYMBOLS", kind="MODE_SWITCH", width=1.5, a11y="Symbols"),
                 ch("comma", ",", "<", "<", width=1.0, a11y="Comma"),
-                fn("space", "Space", "KEY_SPACE", width=4.1, repeatable=True, a11y="Space"),
+                mod("super", "Super", "MOD_SUPER", width=1.0, a11y="Super"),
+                fn("space", "Space", "KEY_SPACE", width=4.0, repeatable=True, a11y="Space"),
                 ch("period", ".", ">", ">", width=1.0, a11y="Period"),
-                ch("minus", "-", "_", "_", width=1.0, a11y="Hyphen"),
                 fn("enter", "↵", "KEY_ENTER", width=1.5, a11y="Enter"),
             ]},
         ],
