@@ -308,7 +308,7 @@ private fun ThemesAndSandboxTab(
         }
         Spacer(Modifier.height(8.dp))
         Text(
-            "Wizard: Everyday + Super & power bar hybrid · Everyday: Pixel layout + Emoji · Terminal: Full 5-row PC",
+            "Swipe Spacebar left or right anytime to switch between Wizard, Everyday, and Terminal.",
             color = EwSubText,
             fontSize = 11.5.sp,
             lineHeight = 16.sp

@@ -40,10 +40,7 @@ interface KeyboardViewListener {
     fun onKeyLongPress(pointerId: Int, key: KeySpec)
     fun onKeyUp(pointerId: Int, key: KeySpec)
     fun onKeyRepeat(key: KeySpec)
-    fun onModeChipClicked()
-    fun onEscChipClicked()
-    fun onSettingsClicked()
-    fun onCursorSwipe(deltaSteps: Int)
+    fun onModeSwipe(direction: Int)
     fun onBackspaceSwipeDelete()
     fun onAccessibilityKeyActivate(key: KeySpec)
 }
@@ -81,15 +78,15 @@ class KeyboardCanvasView(context: Context) : View(context) {
     private var activeEmojiCategory: Int = 0
 
     private val computedKeys = mutableListOf<ComputedKey>()
-    private val escChipRect = RectF()
-    private val modeChipRect = RectF()
-    private val settingsChipRect = RectF()
     private val previewBarRect = RectF()
     private val previewBarHeightPx: Float = dp(36f)
-    private val stripHeightPx: Float = dp(32f)
     private var leftInsetPx: Int = 0
     private var rightInsetPx: Int = 0
     private var bottomInsetPx: Int = 0
+
+    // Spacebar profile-name display banner (shown for 3 seconds after swiping Spacebar)
+    private var modeLabelUntilMs: Long = 0L
+    private val clearModeLabelRunnable = Runnable { invalidate() }
 
     // Transient in-memory landscape input preview (never persisted or logged)
     private var previewBeforeCursor: String = ""
@@ -126,16 +123,6 @@ class KeyboardCanvasView(context: Context) : View(context) {
     private val subTextPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textAlign = Paint.Align.RIGHT
         typeface = Typeface.MONOSPACE
-    }
-    private val chipTextPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        textAlign = Paint.Align.CENTER
-        typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
-        textSize = sp(10.5f)
-    }
-    private val statusTextPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        textAlign = Paint.Align.LEFT
-        typeface = Typeface.MONOSPACE
-        textSize = sp(10f)
     }
     private val previewTextPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textAlign = Paint.Align.LEFT
@@ -225,6 +212,13 @@ class KeyboardCanvasView(context: Context) : View(context) {
         invalidate()
     }
 
+    fun showModeNameOnSpacebar() {
+        modeLabelUntilMs = SystemClock.uptimeMillis() + 3000L
+        mainHandler.removeCallbacks(clearModeLabelRunnable)
+        mainHandler.postDelayed(clearModeLabelRunnable, 3020L)
+        invalidate()
+    }
+
     fun triggerArcaneWake() {
         val themeMotion = themeSpec?.defaultMotionEnabled ?: true
         if (settings.effectiveAnimationsEnabled && themeMotion && settings.arcaneWakeEnabled) {
@@ -245,6 +239,8 @@ class KeyboardCanvasView(context: Context) : View(context) {
 
     fun clearTransientState() {
         cancelAllTimers()
+        mainHandler.removeCallbacks(clearModeLabelRunnable)
+        modeLabelUntilMs = 0L
         activePointers.clear()
         keyGlowStartMs.clear()
         activePulses.clear()
@@ -278,9 +274,9 @@ class KeyboardCanvasView(context: Context) : View(context) {
         }
         val compactRowDp = if (isLandscape) 30f else 34f
         val gapDp = if (isLandscape) 4f else if (layout?.dense == true) 4.5f else 6.5f
-        val topHeaderPx = stripHeightPx + (if (isLandscape) previewBarHeightPx else 0f)
+        val topHeaderPx = if (isLandscape) previewBarHeightPx + dp(4f) else dp(5f)
 
-        var totalHeight = topHeaderPx + dp(8f) + effectiveBottomClearancePx()
+        var totalHeight = topHeaderPx + effectiveBottomClearancePx()
         if (layout != null) {
             for (row in layout.rows) {
                 val rDp = if (row.compact) compactRowDp else baseRowDp
@@ -308,28 +304,16 @@ class KeyboardCanvasView(context: Context) : View(context) {
         val gapX = dp(if (layout.dense) 2.5f else 5f)
         val gapY = dp(if (isLandscape) 4f else if (layout.dense) 4.5f else 6.5f)
 
-        // Optional landscape live input bar at the very top so typing horizontally is always visible
-        val stripTop: Float
+        // Optional landscape live input bar at the very top (no toolbar strip, no black dead layer)
+        val bodyTop: Float
         if (isLandscape) {
             previewBarRect.set(padLeft + dp(2f), dp(4f), w - padRight - dp(2f), previewBarHeightPx - dp(2f))
-            stripTop = previewBarHeightPx
+            bodyTop = previewBarHeightPx + dp(4f)
         } else {
             previewBarRect.setEmpty()
-            stripTop = 0f
+            bodyTop = dp(5f)
         }
 
-        // Mode strip chips: in 5-row PC layouts (wizard_14u / wizard_fn), place Esc directly above `~` on top-left
-        val showTopEsc = layout.id == "wizard_14u" || layout.id == "wizard_fn"
-        if (showTopEsc) {
-            escChipRect.set(padLeft, stripTop + dp(4f), padLeft + dp(44f), stripTop + stripHeightPx - dp(4f))
-            modeChipRect.set(escChipRect.right + dp(6f), stripTop + dp(4f), escChipRect.right + dp(96f), stripTop + stripHeightPx - dp(4f))
-        } else {
-            escChipRect.setEmpty()
-            modeChipRect.set(padLeft + dp(2f), stripTop + dp(4f), padLeft + dp(94f), stripTop + stripHeightPx - dp(4f))
-        }
-        settingsChipRect.set(w - padRight - dp(36f), stripTop + dp(4f), w - padRight - dp(2f), stripTop + stripHeightPx - dp(4f))
-
-        val bodyTop = stripTop + stripHeightPx + dp(2f)
         val availH = max(1f, h - bodyTop - padBottom - (layout.rows.size - 1) * gapY)
         val rowWeights = layout.rows.map { if (it.compact) 0.72f else 1.0f }
         val totalWeight = rowWeights.sum()
@@ -378,10 +362,7 @@ class KeyboardCanvasView(context: Context) : View(context) {
             drawLandscapeInputPreview(canvas, c)
         }
 
-        // 3. Mode strip
-        drawModeStrip(canvas, c)
-
-        // 4. Prune expired pulses & glows
+        // 3. Prune expired pulses & glows
         val pulseLifeMs = (280f / speed).toLong()
         val glowLifeMs = (260f / speed).toLong()
         activePulses.removeAll { now - it.startMs > pulseLifeMs }
@@ -511,9 +492,11 @@ class KeyboardCanvasView(context: Context) : View(context) {
             }
 
             // Primary legend (or crisp custom vector icon for Shift/Backspace/Enter/Emoji symbols)
-            val dispLabel = resolveDisplayLabel(spec)
+            val isSpaceModeBanner = spec.code == "KEY_SPACE" && now < modeLabelUntilMs
+            val dispLabel = if (isSpaceModeBanner) currentMode.displayName else resolveDisplayLabel(spec)
             val legendColor = when {
                 isPressed -> Color.WHITE
+                isSpaceModeBanner -> c.accent
                 modState.isActive || isEnter -> c.accent
                 isFnKey -> c.legendFunction
                 else -> c.legendPrimary
@@ -554,10 +537,10 @@ class KeyboardCanvasView(context: Context) : View(context) {
         val w = width.toFloat()
         if (w <= 0f) return
 
-        // Base subtle divider line
+        // Base subtle divider line flush at the top edge
         keyStrokePaint.strokeWidth = dp(1f)
         keyStrokePaint.color = c.borderQuiet
-        canvas.drawLine(0f, dp(0.5f), w, dp(0.5f), keyStrokePaint)
+        canvas.drawLine(0f, 0f, w, 0f, keyStrokePaint)
 
         if (!animEnabled) return
 
@@ -574,8 +557,8 @@ class KeyboardCanvasView(context: Context) : View(context) {
                 floatArrayOf(0f, 0.35f, 0.65f, 1f),
                 Shader.TileMode.CLAMP
             )
-            glowStrokePaint.strokeWidth = dp(2.5f)
-            canvas.drawLine(0f, dp(1.2f), w, dp(1.2f), glowStrokePaint)
+            glowStrokePaint.strokeWidth = dp(2.0f)
+            canvas.drawLine(0f, dp(1.0f), w, dp(1.0f), glowStrokePaint)
             glowStrokePaint.shader = null
             requestNext()
             return
@@ -597,8 +580,8 @@ class KeyboardCanvasView(context: Context) : View(context) {
                     floatArrayOf(0f, 0.35f, 0.65f, 1f),
                     Shader.TileMode.CLAMP
                 )
-                glowStrokePaint.strokeWidth = dp(2f)
-                canvas.drawLine(0f, dp(1f), w, dp(1f), glowStrokePaint)
+                glowStrokePaint.strokeWidth = dp(2.0f)
+                canvas.drawLine(0f, dp(1.0f), w, dp(1.0f), glowStrokePaint)
                 glowStrokePaint.shader = null
                 requestNext()
             }
@@ -661,46 +644,6 @@ class KeyboardCanvasView(context: Context) : View(context) {
                 canvas.drawText(after, caretX + dp(4f), baselineY, previewTextPaint)
             }
         }
-    }
-
-    private fun drawModeStrip(canvas: Canvas, c: com.ethernetwizard.wizardskeyboard.model.ThemeColors) {
-        val fm = chipTextPaint.fontMetrics
-        val cy = modeChipRect.centerY() - (fm.ascent + fm.descent) / 2f
-
-        // Physical PC top-left Esc key (directly above `~` in 5-row Wizard/Terminal layouts)
-        if (!escChipRect.isEmpty) {
-            keyFillPaint.color = c.keyFunction
-            canvas.drawRoundRect(escChipRect, dp(4f), dp(4f), keyFillPaint)
-            keyStrokePaint.strokeWidth = dp(1f)
-            keyStrokePaint.color = c.borderQuiet
-            canvas.drawRoundRect(escChipRect, dp(4f), dp(4f), keyStrokePaint)
-            chipTextPaint.color = c.legendFunction
-            canvas.drawText("Esc", escChipRect.centerX(), cy, chipTextPaint)
-        }
-
-        // Mode switcher chip
-        keyFillPaint.color = withAlpha(c.accent, 26)
-        canvas.drawRoundRect(modeChipRect, dp(4f), dp(4f), keyFillPaint)
-        keyStrokePaint.strokeWidth = dp(1f)
-        keyStrokePaint.color = withAlpha(c.accent, 130)
-        canvas.drawRoundRect(modeChipRect, dp(4f), dp(4f), keyStrokePaint)
-        chipTextPaint.color = c.accent
-        canvas.drawText("${currentMode.displayName} ▾", modeChipRect.centerX(), cy, chipTextPaint)
-
-        // Active modifier status text only (no theme/brand label clutter on top bar)
-        val modSummary = buildModifierSummary()
-        if (modSummary.isNotEmpty()) {
-            statusTextPaint.color = c.accent
-            canvas.drawText(modSummary, modeChipRect.right + dp(10f), cy, statusTextPaint)
-        }
-
-        // Settings gear chip
-        keyFillPaint.color = c.keyFunction
-        canvas.drawRoundRect(settingsChipRect, dp(4f), dp(4f), keyFillPaint)
-        keyStrokePaint.color = c.borderQuiet
-        canvas.drawRoundRect(settingsChipRect, dp(4f), dp(4f), keyStrokePaint)
-        chipTextPaint.color = c.legendSecondary
-        canvas.drawText("⚙", settingsChipRect.centerX(), cy, chipTextPaint)
     }
 
     private fun drawCustomKeyIcon(
@@ -795,17 +738,6 @@ class KeyboardCanvasView(context: Context) : View(context) {
         canvas.drawArc(x + dp(1f), y, x + w - dp(1f), y + dp(5f), 180f, 180f, false, keyStrokePaint)
     }
 
-    private fun buildModifierSummary(): String {
-        val parts = mutableListOf<String>()
-        if (modifiers.ctrl.isActive) parts.add("CTRL:${modifiers.ctrl.name}")
-        if (modifiers.alt.isActive) parts.add("ALT:${modifiers.alt.name}")
-        if (modifiers.superKey.isActive) parts.add("SUPER:${modifiers.superKey.name}")
-        if (modifiers.shift.isActive) parts.add("SHIFT:${modifiers.shift.name}")
-        if (modifiers.caps == ModifierState.LOCKED) parts.add("CAPS:LOCKED")
-        if (modifiers.fn.isActive) parts.add("FN:${modifiers.fn.name}")
-        return parts.joinToString(" · ")
-    }
-
     private fun resolveDisplayLabel(spec: KeySpec): String {
         if (spec.kind != KeyKind.CHAR) return spec.label
         val shiftOn = modifiers.shift.isActive
@@ -827,25 +759,6 @@ class KeyboardCanvasView(context: Context) : View(context) {
 
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN, MotionEvent.ACTION_POINTER_DOWN -> {
-                if (event.actionMasked == MotionEvent.ACTION_DOWN) {
-                    if (!escChipRect.isEmpty && escChipRect.contains(x, y)) {
-                        triggerHaptic()
-                        lastActivityMs = SystemClock.uptimeMillis()
-                        listener?.onEscChipClicked()
-                        invalidate()
-                        return true
-                    }
-                    if (modeChipRect.contains(x, y)) {
-                        triggerHaptic()
-                        listener?.onModeChipClicked()
-                        return true
-                    }
-                    if (settingsChipRect.contains(x, y)) {
-                        triggerHaptic()
-                        listener?.onSettingsClicked()
-                        return true
-                    }
-                }
                 val hit = findKeyAt(x, y) ?: return true
                 activePointers[pointerId] = hit
                 pointerStartX[pointerId] = x
@@ -859,24 +772,23 @@ class KeyboardCanvasView(context: Context) : View(context) {
             }
 
             MotionEvent.ACTION_MOVE -> {
-                val swipeStepPx = dp(18f)
+                val spaceSwipeThresholdPx = dp(38f)
+                val bkspSwipeStepPx = dp(18f)
                 for (i in 0 until event.pointerCount) {
                     val pid = event.getPointerId(i)
                     val prev = activePointers[pid] ?: continue
                     val curX = event.getX(i)
                     val startX = pointerStartX[pid] ?: curX
 
-                    // Gboard-compatible Spacebar cursor swipe
+                    // Spacebar swipe left/right switches between Wizard, Everyday, and Terminal modes
                     if (prev.spec.code == "KEY_SPACE") {
                         val dx = curX - startX
-                        if (kotlin.math.abs(dx) >= swipeStepPx) {
+                        if (!swipeConsumedPointers.contains(pid) && kotlin.math.abs(dx) >= spaceSwipeThresholdPx) {
                             cancelTimersFor(pid)
                             swipeConsumedPointers.add(pid)
-                            val steps = (dx / swipeStepPx).toInt()
-                            if (steps != 0) {
-                                pointerStartX[pid] = startX + steps * swipeStepPx
-                                listener?.onCursorSwipe(steps)
-                            }
+                            triggerHaptic()
+                            val dir = if (dx > 0) 1 else -1
+                            listener?.onModeSwipe(dir)
                         }
                         continue
                     }
@@ -884,10 +796,10 @@ class KeyboardCanvasView(context: Context) : View(context) {
                     // Gboard-compatible Backspace swipe-left delete
                     if (prev.spec.code == "KEY_BACKSPACE") {
                         val dx = curX - startX
-                        if (dx <= -swipeStepPx) {
+                        if (dx <= -bkspSwipeStepPx) {
                             cancelTimersFor(pid)
                             swipeConsumedPointers.add(pid)
-                            pointerStartX[pid] = startX - swipeStepPx
+                            pointerStartX[pid] = startX - bkspSwipeStepPx
                             listener?.onBackspaceSwipeDelete()
                         }
                         continue

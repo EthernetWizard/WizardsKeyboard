@@ -1,6 +1,5 @@
 package com.ethernetwizard.wizardskeyboard.ime
 
-import android.content.Intent
 import android.content.SharedPreferences
 import android.content.res.Configuration
 import android.inputmethodservice.InputMethodService
@@ -18,7 +17,6 @@ import com.ethernetwizard.wizardskeyboard.model.KeySpec
 import com.ethernetwizard.wizardskeyboard.model.KeyboardMode
 import com.ethernetwizard.wizardskeyboard.model.LayoutSpec
 import com.ethernetwizard.wizardskeyboard.model.WizardsSettings
-import com.ethernetwizard.wizardskeyboard.ui.MainActivity
 
 /**
  * Wizards Keyboard — Genuine system-wide Android InputMethodService.
@@ -158,39 +156,17 @@ class WizardsKeyboardService : InputMethodService(), KeyboardViewListener {
         refreshView()
     }
 
-    override fun onModeChipClicked() {
+    override fun onModeSwipe(direction: Int) {
         engine.clearSymbolsLayer()
-        activeMode = activeMode.next()
+        activeMode = if (direction >= 0) activeMode.next() else activeMode.previous()
         refreshView()
-    }
-
-    override fun onEscChipClicked() {
-        val ic = currentInputConnection ?: return
-        dispatcher.dispatch(ic, OutputAction.SpecialKey("KEY_ESC"), editorProfile)
-        syncLandscapeInputPreview()
-    }
-
-    override fun onCursorSwipe(deltaSteps: Int) {
-        val code = if (deltaSteps > 0) "KEY_RIGHT" else "KEY_LEFT"
-        val count = kotlin.math.abs(deltaSteps)
-        val ic = currentInputConnection ?: return
-        repeat(count) {
-            dispatcher.dispatch(ic, OutputAction.SpecialKey(code), editorProfile)
-        }
-        syncLandscapeInputPreview()
+        keyboardView?.showModeNameOnSpacebar()
     }
 
     override fun onBackspaceSwipeDelete() {
         val ic = currentInputConnection ?: return
         dispatcher.dispatch(ic, OutputAction.SpecialKey("KEY_BACKSPACE"), editorProfile)
         syncLandscapeInputPreview()
-    }
-
-    override fun onSettingsClicked() {
-        val intent = Intent(this, MainActivity::class.java).apply {
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        }
-        startActivity(intent)
     }
 
     private fun handleActions(actions: List<OutputAction>) {

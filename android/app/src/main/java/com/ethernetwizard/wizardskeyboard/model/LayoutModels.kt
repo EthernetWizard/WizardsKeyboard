@@ -11,6 +11,12 @@ enum class KeyboardMode(val displayName: String) {
         TERMINAL -> WIZARD
     }
 
+    fun previous(): KeyboardMode = when (this) {
+        WIZARD -> TERMINAL
+        EVERYDAY -> WIZARD
+        TERMINAL -> EVERYDAY
+    }
+
     companion object {
         fun fromString(value: String?): KeyboardMode =
             entries.firstOrNull { it.name.equals(value, ignoreCase = true) } ?: WIZARD
