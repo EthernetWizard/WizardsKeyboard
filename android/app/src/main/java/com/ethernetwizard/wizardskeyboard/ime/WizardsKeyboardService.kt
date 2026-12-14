@@ -49,6 +49,7 @@ class WizardsKeyboardService : InputMethodService(), KeyboardViewListener {
     }
 
     override fun onCreateInputView(): View {
+        setCandidatesViewShown(false)
         val view = KeyboardCanvasView(this)
         view.listener = this
         keyboardView = view
@@ -56,6 +57,8 @@ class WizardsKeyboardService : InputMethodService(), KeyboardViewListener {
         refreshView()
         return view
     }
+
+    override fun onCreateCandidatesView(): View? = null
 
     override fun onEvaluateFullscreenMode(): Boolean = false
 

@@ -363,11 +363,14 @@ class KeyboardCanvasView(context: Context) : View(context) {
         }
 
         // 3. Prune expired pulses & glows
-        val pulseLifeMs = (280f / speed).toLong()
+        val pulseLifeMs = (540f / speed).toLong()
         val glowLifeMs = (260f / speed).toLong()
         activePulses.removeAll { now - it.startMs > pulseLifeMs }
         val expiredKeys = keyGlowStartMs.filterValues { now - it > glowLifeMs }.keys.toList()
         expiredKeys.forEach { keyGlowStartMs.remove(it) }
+
+        val fullKeyboardDiag = hypot(width.toFloat(), height.toFloat()).coerceAtLeast(dp(320f))
+        val ringSigma = dp(48f)
 
         val cornerR = dp(settings.cornerRadiusDp)
         val dense = layoutSpec?.dense == true
@@ -398,18 +401,18 @@ class KeyboardCanvasView(context: Context) : View(context) {
                 }
             }
 
-            // Spell Pulse neighbor factor
+            // Full-keyboard Spell Pulse wave rippling across every key from pressed key to far edges
             var pulseFrac = 0f
             if (animEnabled && settings.spellPulseEnabled && activePulses.isNotEmpty() && !isPressed) {
-                val maxR = dp(140f)
                 for (p in activePulses) {
                     val dist = hypot(ck.cx - p.cx, ck.cy - p.cy)
-                    if (dist > dp(12f) && dist < maxR) {
-                        val ageNorm = (now - p.startMs).toFloat() / pulseLifeMs
-                        val waveR = maxR * ageNorm
-                        val ring = exp(-((dist - waveR) * (dist - waveR)) / (2f * dp(32f) * dp(32f)))
-                        val decay = (1f - ageNorm).coerceAtLeast(0f)
-                        pulseFrac = max(pulseFrac, ring * decay * 0.75f)
+                    if (dist > dp(8f)) {
+                        val ageNorm = ((now - p.startMs).toFloat() / pulseLifeMs).coerceIn(0f, 1f)
+                        val waveR = fullKeyboardDiag * ageNorm
+                        val ring = exp(-((dist - waveR) * (dist - waveR)) / (2f * ringSigma * ringSigma))
+                        // Keep energy strong across the full width, fading out smoothly at the end
+                        val decay = (1f - ageNorm * 0.72f).coerceAtLeast(0f)
+                        pulseFrac = max(pulseFrac, ring * decay * intensity * 0.95f)
                         needsNextFrame = true
                     }
                 }
@@ -439,29 +442,35 @@ class KeyboardCanvasView(context: Context) : View(context) {
             }
 
             keyFillPaint.color = if (glowFrac > 0.05f && !isPressed && modState == ModifierState.OFF) {
-                blendColors(baseFill, c.keyPressed, glowFrac * 0.65f)
-            } else if (pulseFrac > 0.05f && modState == ModifierState.OFF) {
-                blendColors(baseFill, c.keyPressed, pulseFrac * 0.45f)
+                blendColors(baseFill, c.keyPressed, glowFrac * 0.70f)
+            } else if (pulseFrac > 0.04f && modState == ModifierState.OFF) {
+                blendColors(baseFill, c.keyPressed, (pulseFrac * 0.65f).coerceAtMost(0.75f))
             } else {
                 baseFill
             }
             canvas.drawRoundRect(scratchRect, keyRadius, keyRadius, keyFillPaint)
 
-            // Outer glow halo when animated
-            if (animEnabled && settings.arcaneGlowEnabled && (glowFrac > 0.05f || modState.isActive)) {
-                val alpha = ((if (glowFrac > 0.05f) glowFrac else 0.45f) * 140f * intensity).toInt().coerceIn(0, 180)
-                glowStrokePaint.color = withAlpha(c.glow, alpha)
-                glowStrokePaint.strokeWidth = dp(3.0f)
+            // Outer glow halo when animated (pressed key, active modifier, or full-keyboard pulse crest)
+            if (animEnabled && (settings.arcaneGlowEnabled || settings.spellPulseEnabled) && (glowFrac > 0.05f || pulseFrac > 0.12f || modState.isActive)) {
+                val rawStrength = max(glowFrac, max(pulseFrac * 0.8f, if (modState.isActive) 0.45f else 0f))
+                val alpha = (rawStrength * 145f * intensity).toInt().coerceIn(0, 185)
+                val haloColor = if (pulseFrac > glowFrac && !modState.isActive) {
+                    blendColors(c.glow, c.accentHighlight, 0.35f)
+                } else {
+                    c.glow
+                }
+                glowStrokePaint.color = withAlpha(haloColor, alpha)
+                glowStrokePaint.strokeWidth = dp(if (pulseFrac > glowFrac) 2.4f else 3.0f)
                 canvas.drawRoundRect(scratchRect, keyRadius, keyRadius, glowStrokePaint)
             }
 
             // Crisp keycap border
-            keyStrokePaint.strokeWidth = if (isPressed || modState.isActive || isActiveEmojiTab) dp(1.5f) else dp(1.0f)
+            keyStrokePaint.strokeWidth = if (isPressed || modState.isActive || isActiveEmojiTab || pulseFrac > 0.25f) dp(1.5f) else dp(1.0f)
             keyStrokePaint.color = when {
                 modState.isActive || isActiveEmojiTab -> if (animEnabled) c.accent else c.legendPrimary
                 isPressed -> if (animEnabled) c.accent else c.legendPrimary
                 glowFrac > 0.05f -> blendColors(c.borderQuiet, c.accent, glowFrac)
-                pulseFrac > 0.05f -> blendColors(c.borderQuiet, c.accent, pulseFrac * 0.85f)
+                pulseFrac > 0.04f -> blendColors(c.borderQuiet, blendColors(c.accent, c.accentHighlight, 0.25f), pulseFrac.coerceAtMost(1f))
                 isEnter -> withAlpha(c.accent, 145)
                 else -> c.borderQuiet
             }

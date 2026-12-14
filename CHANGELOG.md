@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.3 (2026-12-13)
+
+- **Full-Keyboard Spell Pulse Ripple:** Upgraded keypress Spell Pulse so the luminous emerald-to-cyan wave ripples smoothly all the way across the entire keyboard rather than stopping after a couple of keys (still zero idle callbacks at rest).
+- **Eliminated Top Black Gap:** Removed stacked `navigationBars` + `imePadding` double inset in the Companion App and explicitly disabled `candidatesView` in `WizardsKeyboardService` so there is zero black gap above the top keyboard border.
+- **Single-Page Companion App:** Removed the bottom tab bar and Privacy tab, baked all Illumination & Motion controls directly into **Themes & Effects**, and turned **Activation Guide**, **In-App Updates**, and **Privacy by Design** into clean collapsible dropdowns on one unified page.
+
 ## 0.3.2 (2026-12-13)
 
 - **Clean Frameless Top Edge:** Completely removed the top toolbar strip (profile badge, gear icon, Terminal `Esc` chip, and the thin black layer above the glowing top border) so keys begin flush right under the top border.
