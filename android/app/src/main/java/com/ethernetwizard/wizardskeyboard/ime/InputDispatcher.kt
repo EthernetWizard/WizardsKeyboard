@@ -8,106 +8,105 @@ import android.view.inputmethod.InputConnection
 import com.ethernetwizard.wizardskeyboard.engine.OutputAction
 
 /**
- * Dispatches neutral OutputActions to an Android InputConnection using legitimate
- * commitText and balanced KeyEvent down/up pairs.
- * Never logs or persists any typed text.
+ * Pure data representation of an individual KeyEvent in an ordered chord sequence.
+ * Tested directly on JVM without requiring Android runtime mocks.
  */
-class InputDispatcher {
-    fun dispatch(
-        ic: InputConnection?,
-        action: OutputAction,
-        profile: EditorProfile
-    ) {
-        if (ic == null) return
+data class KeyChordStep(
+    val isDown: Boolean,
+    val keyCode: Int,
+    val metaState: Int
+)
 
-        when (action) {
-            is OutputAction.CommitText -> {
-                if (profile.isRawTypeNull && action.text.length == 1) {
-                    val code = charToKeyCode(action.text[0])
-                    if (code != KeyEvent.KEYCODE_UNKNOWN) {
-                        val shift = action.text[0].isUpperCase()
-                        sendBalancedKeyEvent(ic, code, buildMetaState(false, false, shift, false))
-                        return
-                    }
-                }
-                ic.commitText(action.text, 1)
-            }
+/**
+ * Translates logical characters & modifier chords into exact physical-keyboard
+ * KeyEvent sequences (modifier DOWN -> key DOWN -> key UP -> modifier UP).
+ *
+ * Wrapping chords with real modifier KEYCODE_*_LEFT down/up events ensures
+ * remote-desktop clients like Moonlight Android -> Sunshine -> Linux/Omarchy/Hyprland
+ * inject genuine EV_KEY KEY_LEFTMETA / KEY_LEFTCTRL / KEY_LEFTALT / KEY_LEFTSHIFT
+ * events into uinput so Super+1..9, Super+Space, Super+Enter, Super+Shift+1, etc. work reliably.
+ */
+object KeyChordBuilder {
 
-            is OutputAction.KeyEventAction -> {
-                val ch = action.key.firstOrNull() ?: return
-                val keyCode = charToKeyCode(ch)
-                val meta = buildMetaState(action.ctrl, action.alt, action.shift, action.superKey)
-                if (keyCode != KeyEvent.KEYCODE_UNKNOWN) {
-                    sendBalancedKeyEvent(ic, keyCode, meta)
-                } else if (!action.ctrl && !action.alt && !action.superKey) {
-                    ic.commitText(action.key, 1)
-                }
-            }
+    fun buildChord(
+        keyCode: Int,
+        ctrl: Boolean = false,
+        alt: Boolean = false,
+        shift: Boolean = false,
+        superKey: Boolean = false
+    ): List<KeyChordStep> {
+        val steps = mutableListOf<KeyChordStep>()
+        val activeMods = mutableListOf<Pair<Int, Int>>()
 
-            is OutputAction.SpecialKey -> {
-                dispatchSpecialKey(ic, action, profile)
-            }
+        if (superKey) activeMods.add(KeyEvent.KEYCODE_META_LEFT to (KeyEvent.META_META_ON or KeyEvent.META_META_LEFT_ON))
+        if (ctrl) activeMods.add(KeyEvent.KEYCODE_CTRL_LEFT to (KeyEvent.META_CTRL_ON or KeyEvent.META_CTRL_LEFT_ON))
+        if (alt) activeMods.add(KeyEvent.KEYCODE_ALT_LEFT to (KeyEvent.META_ALT_ON or KeyEvent.META_ALT_LEFT_ON))
+        if (shift) activeMods.add(KeyEvent.KEYCODE_SHIFT_LEFT to (KeyEvent.META_SHIFT_ON or KeyEvent.META_SHIFT_LEFT_ON))
 
-            is OutputAction.SwitchIme,
-            is OutputAction.CycleMode,
-            is OutputAction.SwitchLayer -> Unit
-        }
-    }
-
-    private fun dispatchSpecialKey(
-        ic: InputConnection,
-        action: OutputAction.SpecialKey,
-        profile: EditorProfile
-    ) {
-        val meta = buildMetaState(action.ctrl, action.alt, action.shift, action.superKey)
-        val hasMod = meta != 0
-
-        if (action.code == "KEY_SPACE" && !hasMod && !profile.isRawTypeNull) {
-            ic.commitText(" ", 1)
-            return
+        var runningMeta = 0
+        for ((modKeyCode, modMask) in activeMods) {
+            runningMeta = runningMeta or modMask
+            steps.add(KeyChordStep(isDown = true, keyCode = modKeyCode, metaState = runningMeta))
         }
 
-        if (action.code == "KEY_ENTER" && !hasMod && !profile.isTerminalHost) {
-            val editorAction = profile.imeActionId
-            if (editorAction != EditorInfo.IME_ACTION_NONE &&
-                editorAction != EditorInfo.IME_ACTION_UNSPECIFIED &&
-                editorAction != EditorInfo.IME_ACTION_NEXT
-            ) {
-                if (ic.performEditorAction(editorAction)) return
-            }
+        steps.add(KeyChordStep(isDown = true, keyCode = keyCode, metaState = runningMeta))
+        steps.add(KeyChordStep(isDown = false, keyCode = keyCode, metaState = runningMeta))
+
+        for ((modKeyCode, modMask) in activeMods.asReversed()) {
+            runningMeta = runningMeta and modMask.inv()
+            steps.add(KeyChordStep(isDown = false, keyCode = modKeyCode, metaState = runningMeta))
         }
 
-        val keyCode = specialCodeToAndroidKeyCode(action.code)
-        if (keyCode != KeyEvent.KEYCODE_UNKNOWN) {
-            sendBalancedKeyEvent(ic, keyCode, meta)
-        }
+        return steps
     }
 
-    private fun sendBalancedKeyEvent(ic: InputConnection, keyCode: Int, metaState: Int) {
-        val now = SystemClock.uptimeMillis()
-        val flags = KeyEvent.FLAG_SOFT_KEYBOARD or KeyEvent.FLAG_KEEP_TOUCH_MODE
-        val down = KeyEvent(
-            now, now, KeyEvent.ACTION_DOWN, keyCode, 0, metaState,
-            KeyCharacterMap.VIRTUAL_KEYBOARD, 0, flags
-        )
-        val up = KeyEvent(
-            now, now, KeyEvent.ACTION_UP, keyCode, 0, metaState,
-            KeyCharacterMap.VIRTUAL_KEYBOARD, 0, flags
-        )
-        ic.sendKeyEvent(down)
-        ic.sendKeyEvent(up)
+    /**
+     * Maps any US-QWERTY character (including shifted symbols and uppercase letters)
+     * to its physical base KeyEvent keycode + whether Shift is required.
+     */
+    fun charToPhysicalKey(ch: Char): Pair<Int, Boolean>? = when (ch) {
+        in 'a'..'z' -> (KeyEvent.KEYCODE_A + (ch - 'a')) to false
+        in 'A'..'Z' -> (KeyEvent.KEYCODE_A + (ch - 'A')) to true
+        in '0'..'9' -> (KeyEvent.KEYCODE_0 + (ch - '0')) to false
+        ' ' -> KeyEvent.KEYCODE_SPACE to false
+        '\n' -> KeyEvent.KEYCODE_ENTER to false
+        '\t' -> KeyEvent.KEYCODE_TAB to false
+        '`' -> KeyEvent.KEYCODE_GRAVE to false
+        '~' -> KeyEvent.KEYCODE_GRAVE to true
+        '!' -> KeyEvent.KEYCODE_1 to true
+        '@' -> KeyEvent.KEYCODE_2 to true
+        '#' -> KeyEvent.KEYCODE_3 to true
+        '$' -> KeyEvent.KEYCODE_4 to true
+        '%' -> KeyEvent.KEYCODE_5 to true
+        '^' -> KeyEvent.KEYCODE_6 to true
+        '&' -> KeyEvent.KEYCODE_7 to true
+        '*' -> KeyEvent.KEYCODE_8 to true
+        '(' -> KeyEvent.KEYCODE_9 to true
+        ')' -> KeyEvent.KEYCODE_0 to true
+        '-' -> KeyEvent.KEYCODE_MINUS to false
+        '_' -> KeyEvent.KEYCODE_MINUS to true
+        '=' -> KeyEvent.KEYCODE_EQUALS to false
+        '+' -> KeyEvent.KEYCODE_EQUALS to true
+        '[' -> KeyEvent.KEYCODE_LEFT_BRACKET to false
+        '{' -> KeyEvent.KEYCODE_LEFT_BRACKET to true
+        ']' -> KeyEvent.KEYCODE_RIGHT_BRACKET to false
+        '}' -> KeyEvent.KEYCODE_RIGHT_BRACKET to true
+        '\\' -> KeyEvent.KEYCODE_BACKSLASH to false
+        '|' -> KeyEvent.KEYCODE_BACKSLASH to true
+        ';' -> KeyEvent.KEYCODE_SEMICOLON to false
+        ':' -> KeyEvent.KEYCODE_SEMICOLON to true
+        '\'' -> KeyEvent.KEYCODE_APOSTROPHE to false
+        '"' -> KeyEvent.KEYCODE_APOSTROPHE to true
+        ',' -> KeyEvent.KEYCODE_COMMA to false
+        '<' -> KeyEvent.KEYCODE_COMMA to true
+        '.' -> KeyEvent.KEYCODE_PERIOD to false
+        '>' -> KeyEvent.KEYCODE_PERIOD to true
+        '/' -> KeyEvent.KEYCODE_SLASH to false
+        '?' -> KeyEvent.KEYCODE_SLASH to true
+        else -> null
     }
 
-    private fun buildMetaState(ctrl: Boolean, alt: Boolean, shift: Boolean, superKey: Boolean): Int {
-        var meta = 0
-        if (ctrl) meta = meta or KeyEvent.META_CTRL_ON or KeyEvent.META_CTRL_LEFT_ON
-        if (alt) meta = meta or KeyEvent.META_ALT_ON or KeyEvent.META_ALT_LEFT_ON
-        if (shift) meta = meta or KeyEvent.META_SHIFT_ON or KeyEvent.META_SHIFT_LEFT_ON
-        if (superKey) meta = meta or KeyEvent.META_META_ON or KeyEvent.META_META_LEFT_ON
-        return meta
-    }
-
-    private fun specialCodeToAndroidKeyCode(code: String): Int = when (code) {
+    fun specialCodeToAndroidKeyCode(code: String): Int = when (code) {
         "KEY_ESC" -> KeyEvent.KEYCODE_ESCAPE
         "KEY_TAB" -> KeyEvent.KEYCODE_TAB
         "KEY_BACKSPACE" -> KeyEvent.KEYCODE_DEL
@@ -137,22 +136,116 @@ class InputDispatcher {
         "KEY_F12" -> KeyEvent.KEYCODE_F12
         else -> KeyEvent.KEYCODE_UNKNOWN
     }
+}
 
-    private fun charToKeyCode(ch: Char): Int = when (ch.lowercaseChar()) {
-        in 'a'..'z' -> KeyEvent.KEYCODE_A + (ch.lowercaseChar() - 'a')
-        in '0'..'9' -> KeyEvent.KEYCODE_0 + (ch - '0')
-        ' ' -> KeyEvent.KEYCODE_SPACE
-        '-' -> KeyEvent.KEYCODE_MINUS
-        '=' -> KeyEvent.KEYCODE_EQUALS
-        '[' -> KeyEvent.KEYCODE_LEFT_BRACKET
-        ']' -> KeyEvent.KEYCODE_RIGHT_BRACKET
-        '\\' -> KeyEvent.KEYCODE_BACKSLASH
-        ';' -> KeyEvent.KEYCODE_SEMICOLON
-        '\'' -> KeyEvent.KEYCODE_APOSTROPHE
-        ',' -> KeyEvent.KEYCODE_COMMA
-        '.' -> KeyEvent.KEYCODE_PERIOD
-        '/' -> KeyEvent.KEYCODE_SLASH
-        '`' -> KeyEvent.KEYCODE_GRAVE
-        else -> KeyEvent.KEYCODE_UNKNOWN
+/**
+ * Dispatches neutral OutputActions to an Android InputConnection using legitimate
+ * commitText and balanced physical-keyboard KeyEvent chord sequences.
+ * Never logs or persists any typed text.
+ */
+class InputDispatcher {
+    fun dispatch(
+        ic: InputConnection?,
+        action: OutputAction,
+        profile: EditorProfile
+    ) {
+        if (ic == null) return
+        val preferRawKeyEvents = profile.isRemoteDesktopHost || profile.isRawTypeNull
+
+        when (action) {
+            is OutputAction.CommitText -> {
+                if (preferRawKeyEvents && action.text.length == 1) {
+                    val mapped = KeyChordBuilder.charToPhysicalKey(action.text[0])
+                    if (mapped != null) {
+                        val (keyCode, needsShift) = mapped
+                        sendChord(ic, KeyChordBuilder.buildChord(keyCode = keyCode, shift = needsShift))
+                        return
+                    }
+                }
+                ic.commitText(action.text, 1)
+            }
+
+            is OutputAction.KeyEventAction -> {
+                val ch = action.key.firstOrNull() ?: return
+                val mapped = KeyChordBuilder.charToPhysicalKey(ch)
+                if (mapped != null) {
+                    val (keyCode, charNeedsShift) = mapped
+                    val steps = KeyChordBuilder.buildChord(
+                        keyCode = keyCode,
+                        ctrl = action.ctrl,
+                        alt = action.alt,
+                        shift = action.shift || charNeedsShift,
+                        superKey = action.superKey
+                    )
+                    sendChord(ic, steps)
+                } else if (!action.ctrl && !action.alt && !action.superKey) {
+                    ic.commitText(action.key, 1)
+                }
+            }
+
+            is OutputAction.SpecialKey -> {
+                dispatchSpecialKey(ic, action, profile, preferRawKeyEvents)
+            }
+
+            is OutputAction.SwitchIme,
+            is OutputAction.CycleMode,
+            is OutputAction.SwitchLayer -> Unit
+        }
+    }
+
+    private fun dispatchSpecialKey(
+        ic: InputConnection,
+        action: OutputAction.SpecialKey,
+        profile: EditorProfile,
+        preferRawKeyEvents: Boolean
+    ) {
+        val hasMod = action.ctrl || action.alt || action.shift || action.superKey
+
+        if (action.code == "KEY_SPACE" && !hasMod && !preferRawKeyEvents) {
+            ic.commitText(" ", 1)
+            return
+        }
+
+        if (action.code == "KEY_ENTER" && !hasMod && !profile.isTerminalHost && !preferRawKeyEvents) {
+            val editorAction = profile.imeActionId
+            if (editorAction != EditorInfo.IME_ACTION_NONE &&
+                editorAction != EditorInfo.IME_ACTION_UNSPECIFIED &&
+                editorAction != EditorInfo.IME_ACTION_NEXT
+            ) {
+                if (ic.performEditorAction(editorAction)) return
+            }
+        }
+
+        val keyCode = KeyChordBuilder.specialCodeToAndroidKeyCode(action.code)
+        if (keyCode != KeyEvent.KEYCODE_UNKNOWN) {
+            val steps = KeyChordBuilder.buildChord(
+                keyCode = keyCode,
+                ctrl = action.ctrl,
+                alt = action.alt,
+                shift = action.shift,
+                superKey = action.superKey
+            )
+            sendChord(ic, steps)
+        }
+    }
+
+    private fun sendChord(ic: InputConnection, steps: List<KeyChordStep>) {
+        val baseTime = SystemClock.uptimeMillis()
+        val flags = KeyEvent.FLAG_SOFT_KEYBOARD or KeyEvent.FLAG_KEEP_TOUCH_MODE
+        for ((idx, step) in steps.withIndex()) {
+            val action = if (step.isDown) KeyEvent.ACTION_DOWN else KeyEvent.ACTION_UP
+            val event = KeyEvent(
+                baseTime,
+                baseTime + idx,
+                action,
+                step.keyCode,
+                0,
+                step.metaState,
+                KeyCharacterMap.VIRTUAL_KEYBOARD,
+                0,
+                flags
+            )
+            ic.sendKeyEvent(event)
+        }
     }
 }

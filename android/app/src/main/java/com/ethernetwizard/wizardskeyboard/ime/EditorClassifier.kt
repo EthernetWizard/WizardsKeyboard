@@ -7,6 +7,7 @@ data class EditorProfile(
     val isSensitivePassword: Boolean,
     val suppressSuggestions: Boolean,
     val isTerminalHost: Boolean,
+    val isRemoteDesktopHost: Boolean,
     val isRawTypeNull: Boolean,
     val imeActionId: Int
 )
@@ -17,8 +18,16 @@ object EditorClassifier {
         "com.sonelli.juicessh",
         "org.connectbot",
         "com.server.auditor.ssh.client",
-        "com.offsec.nethunter",
-        "com.iiordanov.bVNC"
+        "com.offsec.nethunter"
+    )
+
+    private val KNOWN_REMOTE_DESKTOP_PREFIXES = listOf(
+        "com.limelight",          // Moonlight Android, Moonlight Noir, Artemis
+        "com.iiordanov.bVNC",     // bVNC
+        "com.realvnc.viewer",     // RealVNC
+        "com.carriez.flutter_hbb",// RustDesk
+        "tv.parsec",              // Parsec
+        "com.microsoft.rdc"       // Microsoft Remote Desktop
     )
 
     fun classify(info: EditorInfo?): EditorProfile {
@@ -27,6 +36,7 @@ object EditorClassifier {
                 isSensitivePassword = false,
                 suppressSuggestions = true,
                 isTerminalHost = false,
+                isRemoteDesktopHost = false,
                 isRawTypeNull = true,
                 imeActionId = EditorInfo.IME_ACTION_NONE
             )
@@ -61,12 +71,15 @@ object EditorClassifier {
 
         val noSuggestionsFlag = (flags and InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS) != 0
         val noLearningFlag = (imeOptions and EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING) != 0
-        val isTerminalHost = (packageName != null && packageName in KNOWN_TERMINAL_PACKAGES) || isRawTypeNull
+        val isRemoteDesktopHost = packageName != null && KNOWN_REMOTE_DESKTOP_PREFIXES.any { packageName.startsWith(it) }
+        val isTerminalHost = (packageName != null && packageName in KNOWN_TERMINAL_PACKAGES) ||
+            (isRawTypeNull && !isRemoteDesktopHost)
 
         return EditorProfile(
             isSensitivePassword = isSensitive,
-            suppressSuggestions = isSensitive || isUriOrEmail || noSuggestionsFlag || noLearningFlag || isTerminalHost,
+            suppressSuggestions = isSensitive || isUriOrEmail || noSuggestionsFlag || noLearningFlag || isTerminalHost || isRemoteDesktopHost,
             isTerminalHost = isTerminalHost,
+            isRemoteDesktopHost = isRemoteDesktopHost,
             isRawTypeNull = isRawTypeNull,
             imeActionId = imeOptions and EditorInfo.IME_MASK_ACTION
         )

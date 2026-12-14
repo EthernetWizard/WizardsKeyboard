@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.5 (2026-12-13)
+
+- **Moonlight / Sunshine / Omarchy Super Keybind Support:** Upgraded `InputDispatcher` with `KeyChordBuilder` to wrap every modified shortcut (`Super`, `Ctrl`, `Alt`, `Shift`) in real physical-keyboard modifier `KeyEvent` down/up pairs (`KEYCODE_META_LEFT` DOWN → target key DOWN → UP → `KEYCODE_META_LEFT` UP) so Moonlight Android → Sunshine → Linux/Hyprland/Omarchy reliably receives `Super+1..9`, `Super+Shift+1..9`, `Super+Space`, `Super+Enter`, `Super+W`, and all desktop chords.
+- **Remote Desktop Host Detection (`EditorClassifier`):** Recognizes Moonlight (`com.limelight*`), Parsec, RustDesk, and VNC hosts so shifted US-QWERTY symbols (`!@#$%^&*()_+{}|:"<>?~`) and raw keys dispatch as physical `KeyEvent` chords without forcing mode overrides.
+
 ## 0.3.4 (2026-12-13)
 
 - **All-Dropdown Single-Page Companion:** Bumped **Activation Guide** and **In-App Updates** right to the top under the Wizards Keyboard header, converted **Default Keyboard Mode**, **Themes & Effects**, **Illumination & Motion**, and **Geometry & Sizing** into collapsible dropdowns, and added **RESET TO DEFAULT** buttons for Themes & Effects and Illumination & Motion.
