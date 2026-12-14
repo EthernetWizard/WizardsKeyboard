@@ -166,7 +166,11 @@ private fun WizardsSinglePageApp(
             Text("Forged in curiosity. Wired for the impossible.", color = EwSubText, fontSize = 12.5.sp)
         }
 
-        // 2. Ephemeral Test Sandbox
+        // 2. Top Dropdowns: Activation Guide & In-App Updates right under Wizards Keyboard
+        ActivationGuideDropdown(onOpenImeSettings, onShowImePicker)
+        InAppUpdateDropdown()
+
+        // 3. Ephemeral Test Sandbox (always visible for instant live testing)
         EwCardBox(highlight = true) {
             Text("EPHEMERAL TEST SANDBOX (NEVER SAVED)", color = EwGreen, fontFamily = FontFamily.Monospace, fontSize = 11.sp)
             Spacer(Modifier.height(8.dp))
@@ -186,10 +190,11 @@ private fun WizardsSinglePageApp(
             )
         }
 
-        // 3. Default Keyboard Mode
-        EwCardBox {
-            Text("DEFAULT KEYBOARD MODE", color = EwGreen, fontFamily = FontFamily.Monospace, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-            Spacer(Modifier.height(8.dp))
+        // 4. Default Keyboard Mode Dropdown
+        CollapsibleDropdownCard(
+            title = "DEFAULT KEYBOARD MODE",
+            badge = settings.defaultMode.displayName
+        ) {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 KeyboardMode.entries.forEach { mode ->
                     val selected = settings.defaultMode == mode
@@ -222,9 +227,44 @@ private fun WizardsSinglePageApp(
             )
         }
 
-        // 4. Unified Themes & Illumination Effects Card
-        EwCardBox {
-            Text("THEMES & EFFECTS", color = EwGreen, fontFamily = FontFamily.Monospace, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+        // 5. Themes & Effects Dropdown (with Reset to Default)
+        val activeThemeName = themes.firstOrNull { it.id == settings.themeId }?.name ?: "EthernetWizard"
+        CollapsibleDropdownCard(
+            title = "THEMES & EFFECTS",
+            badge = activeThemeName.uppercase()
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("Official Themes (${themes.size})", color = EwSubText, fontFamily = FontFamily.Monospace, fontSize = 11.sp)
+                Button(
+                    onClick = {
+                        val defaults = WizardsSettings()
+                        updateSettings {
+                            it.copy(
+                                themeId = defaults.themeId,
+                                animationsMasterEnabled = defaults.animationsMasterEnabled,
+                                arcaneGlowEnabled = defaults.arcaneGlowEnabled,
+                                spellPulseEnabled = defaults.spellPulseEnabled,
+                                enchantedBorderEnabled = defaults.enchantedBorderEnabled,
+                                arcaneWakeEnabled = defaults.arcaneWakeEnabled,
+                                glowIntensity = defaults.glowIntensity,
+                                animationSpeed = defaults.animationSpeed,
+                                hapticsEnabled = defaults.hapticsEnabled,
+                                reducedMotion = defaults.reducedMotion,
+                                batterySaverMode = defaults.batterySaverMode
+                            )
+                        }
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1A1E1C), contentColor = EwGreen),
+                    border = BorderStroke(1.dp, EwBorder),
+                    shape = RoundedCornerShape(6.dp)
+                ) {
+                    Text("RESET TO DEFAULT", fontFamily = FontFamily.Monospace, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                }
+            }
             Spacer(Modifier.height(8.dp))
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 themes.forEach { theme ->
@@ -256,12 +296,44 @@ private fun WizardsSinglePageApp(
                     }
                 }
             }
+        }
 
-            Spacer(Modifier.height(14.dp))
-            HorizontalDivider(color = EwBorder)
-            Spacer(Modifier.height(12.dp))
-
-            Text("ILLUMINATION & MOTION", color = EwGreen, fontFamily = FontFamily.Monospace, fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
+        // 6. Illumination & Motion Dropdown (with Reset to Default)
+        CollapsibleDropdownCard(
+            title = "ILLUMINATION & MOTION",
+            badge = if (settings.effectiveAnimationsEnabled) "ON" else "OFF"
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("Glow, Ripple & Haptics", color = EwSubText, fontFamily = FontFamily.Monospace, fontSize = 11.sp)
+                Button(
+                    onClick = {
+                        val defaults = WizardsSettings()
+                        updateSettings {
+                            it.copy(
+                                animationsMasterEnabled = defaults.animationsMasterEnabled,
+                                arcaneGlowEnabled = defaults.arcaneGlowEnabled,
+                                spellPulseEnabled = defaults.spellPulseEnabled,
+                                enchantedBorderEnabled = defaults.enchantedBorderEnabled,
+                                arcaneWakeEnabled = defaults.arcaneWakeEnabled,
+                                glowIntensity = defaults.glowIntensity,
+                                animationSpeed = defaults.animationSpeed,
+                                hapticsEnabled = defaults.hapticsEnabled,
+                                reducedMotion = defaults.reducedMotion,
+                                batterySaverMode = defaults.batterySaverMode
+                            )
+                        }
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1A1E1C), contentColor = EwGreen),
+                    border = BorderStroke(1.dp, EwBorder),
+                    shape = RoundedCornerShape(6.dp)
+                ) {
+                    Text("RESET TO DEFAULT", fontFamily = FontFamily.Monospace, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                }
+            }
             Spacer(Modifier.height(6.dp))
             SettingToggleRow("Enable Animations (Master)", settings.animationsMasterEnabled) { v ->
                 updateSettings { it.copy(animationsMasterEnabled = v) }
@@ -295,14 +367,17 @@ private fun WizardsSinglePageApp(
             }
         }
 
-        // 5. Geometry & Sizing
-        EwCardBox {
+        // 7. Geometry & Sizing Dropdown (with Reset to Default)
+        CollapsibleDropdownCard(
+            title = "GEOMETRY & SIZING",
+            badge = "${(settings.heightScalePortrait * 100).toInt()}%"
+        ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("GEOMETRY & SIZING", color = EwGreen, fontFamily = FontFamily.Monospace, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                Text("Height, Chin & Labels", color = EwSubText, fontFamily = FontFamily.Monospace, fontSize = 11.sp)
                 Button(
                     onClick = {
                         val defaults = WizardsSettings()
@@ -340,9 +415,7 @@ private fun WizardsSinglePageApp(
             }
         }
 
-        // 6. Collapsible Dropdowns: Activation Guide, In-App Updates, Privacy by Design
-        ActivationGuideDropdown(onOpenImeSettings, onShowImePicker)
-        InAppUpdateDropdown()
+        // 8. Privacy by Design Dropdown
         PrivacyByDesignDropdown()
 
         Spacer(Modifier.height(12.dp))

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.4 (2026-12-13)
+
+- **All-Dropdown Single-Page Companion:** Bumped **Activation Guide** and **In-App Updates** right to the top under the Wizards Keyboard header, converted **Default Keyboard Mode**, **Themes & Effects**, **Illumination & Motion**, and **Geometry & Sizing** into collapsible dropdowns, and added **RESET TO DEFAULT** buttons for Themes & Effects and Illumination & Motion.
+
 ## 0.3.3 (2026-12-13)
 
 - **Full-Keyboard Spell Pulse Ripple:** Upgraded keypress Spell Pulse so the luminous emerald-to-cyan wave ripples smoothly all the way across the entire keyboard rather than stopping after a couple of keys (still zero idle callbacks at rest).
