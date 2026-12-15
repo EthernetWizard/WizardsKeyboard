@@ -26,29 +26,6 @@
       }
     },
     {
-      "id": "rgb",
-      "name": "RGB",
-      "description": "EthernetWizard at rest, with rainbow ripples while typing.",
-      "defaultMotionEnabled": true,
-      "colors": {
-        "backplate": "#0A0A0A",
-        "keyPrimary": "#252525",
-        "keyFunction": "#1A1A1A",
-        "keyPressed": "#183622",
-        "keyLatched": "#14281A",
-        "keyLocked": "#1B3C25",
-        "keyEnter": "#122B19",
-        "borderQuiet": "#333333",
-        "borderMeaningful": "#777777",
-        "legendPrimary": "#E0E0E0",
-        "legendSecondary": "#9A9AA8",
-        "legendFunction": "#CFD6D2",
-        "accent": "#00FF41",
-        "accentHighlight": "#00FFFF",
-        "glow": "#00FF41"
-      }
-    },
-    {
       "id": "overclock",
       "name": "Overclock",
       "description": "Near-black chassis with electric blue and cyan accents.",

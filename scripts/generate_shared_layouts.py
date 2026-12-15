@@ -209,7 +209,6 @@ def build_wizard_fn():
                 mod("shift", "Shift", "MOD_SHIFT", width=1.15, a11y="Shift"),
                 fn("space", "Space", "KEY_SPACE", width=3.0, repeatable=True, a11y="Space"),
                 mod("fn", "Fn", "MOD_FN", width=1.0, a11y="Function layer"),
-                fn("prtsc", "PrtSc", "KEY_PRTSC", kind="FUNCTION", width=1.25, a11y="Print Screen"),
                 nav("left", "◀", "KEY_LEFT", a11y="Left arrow"),
                 nav("down", "▼", "KEY_DOWN", a11y="Down arrow"),
                 nav("right", "▶", "KEY_RIGHT", a11y="Right arrow"),

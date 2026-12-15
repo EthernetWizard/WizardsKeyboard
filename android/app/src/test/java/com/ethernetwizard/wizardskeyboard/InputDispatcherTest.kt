@@ -105,15 +105,4 @@ class InputDispatcherTest {
         }
     }
 
-    @Test
-    fun printScreenMapsToSysRqAndSupportsModifierChords() {
-        val code = KeyChordBuilder.specialCodeToAndroidKeyCode("KEY_PRTSC")
-        assertEquals(KeyEvent.KEYCODE_SYSRQ, code)
-
-        val shiftPrint = KeyChordBuilder.buildChord(keyCode = code, shift = true)
-        assertEquals(KeyEvent.KEYCODE_SHIFT_LEFT, shiftPrint.first().keyCode)
-        assertEquals(KeyEvent.KEYCODE_SYSRQ, shiftPrint[1].keyCode)
-        assertEquals(KeyEvent.KEYCODE_SHIFT_LEFT, shiftPrint.last().keyCode)
-        assertFalse(shiftPrint.last().isDown)
-    }
 }

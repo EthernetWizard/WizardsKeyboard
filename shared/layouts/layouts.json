@@ -1801,15 +1801,6 @@
               "a11y": "Function layer"
             },
             {
-              "id": "prtsc",
-              "label": "PrtSc",
-              "kind": "FUNCTION",
-              "code": "KEY_PRTSC",
-              "width": 1.25,
-              "repeatable": false,
-              "a11y": "Print Screen"
-            },
-            {
               "id": "left",
               "label": "◀",
               "kind": "NAVIGATION",

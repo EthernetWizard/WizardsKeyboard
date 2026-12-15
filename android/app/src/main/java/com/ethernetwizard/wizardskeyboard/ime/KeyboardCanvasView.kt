@@ -80,13 +80,6 @@ class KeyboardCanvasView(context: Context) : View(context) {
     private val computedKeys = mutableListOf<ComputedKey>()
     private val previewBarRect = RectF()
     private val previewBarHeightPx: Float = dp(36f)
-    private val landscapeBarPrtScSpec = KeySpec(
-        id = "bar_prtsc",
-        label = "PrtSc",
-        kind = KeyKind.FUNCTION,
-        code = "KEY_PRTSC",
-        a11y = "Print Screen"
-    )
     private val landscapeBarMicSpec = KeySpec(
         id = "bar_mic",
         label = "🎤",
@@ -352,7 +345,7 @@ class KeyboardCanvasView(context: Context) : View(context) {
         val gapX = dp(if (layout.dense) 2.5f else 5f)
         val gapY = dp(if (isLandscape) 4f else if (layout.dense) 4.5f else 6.5f)
 
-        // Optional landscape live input bar at the very top with PrtSc + Mic all the way to the right
+        // Optional landscape live input bar at the very top with Mic all the way to the right
         val bodyTop: Float
         var idx = 0
         if (isLandscape) {
@@ -360,20 +353,11 @@ class KeyboardCanvasView(context: Context) : View(context) {
             val barBottom = previewBarHeightPx - dp(2f)
             val barGap = dp(5f)
             val micW = dp(42f)
-            val prtscW = dp(54f)
             val barRight = w - padRight - dp(2f)
             val micLeft = barRight - micW
-            val prtscRight = micLeft - barGap
-            val prtscLeft = prtscRight - prtscW
-            val previewRight = (prtscLeft - barGap).coerceAtLeast(padLeft + dp(60f))
+            val previewRight = (micLeft - barGap).coerceAtLeast(padLeft + dp(60f))
 
             previewBarRect.set(padLeft + dp(2f), barTop, previewRight, barBottom)
-
-            val prtscRect = RectF(prtscLeft, barTop, prtscRight, barBottom)
-            val prtscHit = RectF(prtscLeft - barGap / 2f, 0f, prtscRight + barGap / 2f, previewBarHeightPx)
-            computedKeys.add(
-                ComputedKey(idx++, landscapeBarPrtScSpec, prtscRect, prtscHit, prtscRect.centerX(), prtscRect.centerY())
-            )
 
             val micRect = RectF(micLeft, barTop, barRight, barBottom)
             val micHit = RectF(micLeft - barGap / 2f, 0f, w.toFloat(), previewBarHeightPx)
@@ -485,7 +469,6 @@ class KeyboardCanvasView(context: Context) : View(context) {
 
             // Full-keyboard Spell Pulse wave rippling across every key from pressed key to far edges
             var pulseFrac = 0f
-            var rippleHue = 0f
             if (animEnabled && settings.spellPulseEnabled && activePulses.isNotEmpty() && !isPressed) {
                 for (p in activePulses) {
                     val dist = hypot(ck.cx - p.cx, ck.cy - p.cy)
@@ -495,31 +478,11 @@ class KeyboardCanvasView(context: Context) : View(context) {
                         val ring = exp(-((dist - waveR) * (dist - waveR)) / (2f * ringSigma * ringSigma))
                         // Keep energy strong across the full width, fading out smoothly at the end
                         val decay = (1f - ageNorm * 0.72f).coerceAtLeast(0f)
-                        val strength = ring * decay * intensity * 0.95f
-                        if (strength > pulseFrac) {
-                            pulseFrac = strength
-                            // Hue travels with the wave; strongest overlapping ripple wins.
-                            rippleHue = (ageNorm * 360f + dist / fullKeyboardDiag * 360f) % 360f
-                        }
+                        pulseFrac = max(pulseFrac, ring * decay * intensity * 0.95f)
                         needsNextFrame = true
                     }
                 }
             }
-
-            // Only transient illumination uses RGB. At rest every token is Wizard's.
-            val c = if (theme.id == "rgb" && animEnabled &&
-                ((settings.spellPulseEnabled && pulseFrac > 0.04f) ||
-                 (settings.arcaneGlowEnabled && glowFrac > 0.05f))) {
-                val hue = if (pulseFrac > glowFrac) rippleHue else {
-                    val age = now - (keyGlowStartMs[spec.id] ?: now)
-                    (age.toFloat() / glowLifeMs * 360f) % 360f
-                }
-                val rainbow = Color.HSVToColor(floatArrayOf(hue, 0.85f, 1f))
-                theme.colors.copy(
-                    accent = rainbow, accentHighlight = rainbow, glow = rainbow,
-                    keyPressed = blendColors(theme.colors.keyPrimary, rainbow, 0.25f)
-                )
-            } else theme.colors
 
             // Physical compression when pressed
             val compress = if (isPressed) dp(1.5f) else dp(1.5f) * glowFrac * 0.5f

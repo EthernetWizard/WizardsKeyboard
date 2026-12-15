@@ -80,22 +80,6 @@ Derived directly from the verified EthernetWizard stylesheet (`#0a0a0a`, `#1a1a1
 
 ---
 
-## 3. Animated Glow Demonstration (60 FPS)
-
-- **MP4 (1280×720, 60 FPS, H.264):** [`assets/previews/wizards-keyboard-motion.mp4`](../assets/previews/wizards-keyboard-motion.mp4)
-- **GIF preview (960×540, 20 FPS):** [`assets/previews/wizards-keyboard-motion.gif`](../assets/previews/wizards-keyboard-motion.gif)
-
-![Animated Glow Preview](../assets/previews/wizards-keyboard-motion.gif)
-
-**Choreographed sequence (8.5 seconds):**
-1. **0.0–1.2 s · Arcane Wake:** Dual symmetric phosphor-green/cyan sweep around the keyboard perimeter while input remains immediately available.
-2. **1.2–4.2 s · Arcane Glow + Spell Pulse + Enchanted Border:** Typing `ssh root@ew` with keycap compression, rotating border illumination, subtle neighbor-edge pulse, and traveling circuit perimeter.
-3. **4.3–5.6 s · Modifier Latch & Chord:** `Ctrl` latches (green outline + underline bar), `C` fires `^C`, and `Ctrl` clears immediately.
-4. **5.7–7.2 s · Modifier Lock:** Double-tapping `Shift` locks uppercase with thick underline + lock glyph, types `EW`, then clears cleanly.
-5. **7.3–8.5 s · Quiescent Rest:** Perimeter illumination fades out completely to verify zero idle rendering overhead.
-
----
-
 ## 4. Decisions Needed from Merlin to Begin Phase 2
 
 1. **Architecture approval:** Confirm independent native Kotlin (Android) and Swift (iOS) implementations sharing declarative layouts, themes, design tokens, and behavioral test fixtures.

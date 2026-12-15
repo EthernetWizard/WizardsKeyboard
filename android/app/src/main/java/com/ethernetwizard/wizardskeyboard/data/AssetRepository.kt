@@ -106,5 +106,5 @@ class AssetRepository(private val context: Context) {
     }
 
     fun themeById(id: String): ThemeSpec =
-        themes.firstOrNull { it.id == (if (id == "arcane") "rgb" else id) } ?: themes.first()
+        themes.firstOrNull { it.id == id } ?: themes.first()
 }

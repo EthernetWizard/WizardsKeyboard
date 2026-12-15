@@ -18,6 +18,11 @@ class LayoutAndThemeValidationTest {
     }
 
     @Test
+    fun removedPrintScreenIsAbsentFromSharedLayouts() {
+        assertTrue(!sharedFile("layouts/layouts.json").readText().contains("KEY_PRTSC"))
+    }
+
+    @Test
     fun allSixLayoutsParseWithRequiredLandmarks() {
         val layouts = SharedJsonParser.parseLayouts(sharedFile("layouts/layouts.json").readText())
         val requiredIds = setOf(
@@ -42,8 +47,7 @@ class LayoutAndThemeValidationTest {
         assertTrue(fnKeys.containsKey("ins"))
         assertTrue(fnKeys.containsKey("del"))
         assertTrue(fnKeys.containsKey("caps"))
-        assertTrue(fnKeys.containsKey("prtsc"))
-        assertEquals("KEY_PRTSC", fnKeys["prtsc"]!!.code)
+        assertTrue("prtsc" !in fnKeys)
 
         // Verify standard PC left column on wizard_14u: grave -> tab -> caps -> lshift -> ctrl
         val pcRows = layouts["wizard_14u"]!!.rows
@@ -79,16 +83,14 @@ class LayoutAndThemeValidationTest {
     }
 
     @Test
-    fun allSevenOfficialThemesParseCleanly() {
+    fun allSixOfficialThemesParseCleanly() {
         val themes = SharedJsonParser.parseThemes(sharedFile("themes/themes.json").readText())
-        assertEquals(7, themes.size)
+        assertEquals(6, themes.size)
         val ids = themes.map { it.id }.toSet()
         assertEquals(
-            setOf("ethernetwizard", "rgb", "overclock", "ember", "ghost", "obsidian", "classic_terminal"),
+            setOf("ethernetwizard", "overclock", "ember", "ghost", "obsidian", "classic_terminal"),
             ids
         )
-        assertEquals(themes.first { it.id == "ethernetwizard" }.colors,
-            themes.first { it.id == "rgb" }.colors)
         val classic = themes.first { it.id == "classic_terminal" }
         assertEquals(false, classic.defaultMotionEnabled)
     }

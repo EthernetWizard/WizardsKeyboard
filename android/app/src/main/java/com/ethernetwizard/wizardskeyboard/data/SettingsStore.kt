@@ -32,7 +32,7 @@ class SettingsStore(context: Context) {
     fun load(): WizardsSettings = WizardsSettings(
         defaultMode = KeyboardMode.fromString(prefs.getString(KEY_DEFAULT_MODE, KeyboardMode.WIZARD.name)),
         densePortraitWizard = prefs.getBoolean(KEY_DENSE_PORTRAIT, true),
-        themeId = (prefs.getString(KEY_THEME_ID, "ethernetwizard") ?: "ethernetwizard").let { if (it == "arcane") "rgb" else it },
+        themeId = (prefs.getString(KEY_THEME_ID, "ethernetwizard") ?: "ethernetwizard").let { if (it == "arcane" || it == "rgb") "ethernetwizard" else it },
         heightScalePortrait = prefs.getFloat(KEY_HEIGHT_PORTRAIT, 1.0f).coerceIn(0.8f, 1.35f),
         heightScaleLandscape = prefs.getFloat(KEY_HEIGHT_LANDSCAPE, 1.0f).coerceIn(0.8f, 1.35f),
         bottomChinDp = prefs.getFloat(KEY_BOTTOM_CHIN, 28.0f).coerceIn(0.0f, 64.0f),
