@@ -485,6 +485,7 @@ class KeyboardCanvasView(context: Context) : View(context) {
 
             // Full-keyboard Spell Pulse wave rippling across every key from pressed key to far edges
             var pulseFrac = 0f
+            var rippleHue = 0f
             if (animEnabled && settings.spellPulseEnabled && activePulses.isNotEmpty() && !isPressed) {
                 for (p in activePulses) {
                     val dist = hypot(ck.cx - p.cx, ck.cy - p.cy)
@@ -494,11 +495,31 @@ class KeyboardCanvasView(context: Context) : View(context) {
                         val ring = exp(-((dist - waveR) * (dist - waveR)) / (2f * ringSigma * ringSigma))
                         // Keep energy strong across the full width, fading out smoothly at the end
                         val decay = (1f - ageNorm * 0.72f).coerceAtLeast(0f)
-                        pulseFrac = max(pulseFrac, ring * decay * intensity * 0.95f)
+                        val strength = ring * decay * intensity * 0.95f
+                        if (strength > pulseFrac) {
+                            pulseFrac = strength
+                            // Hue travels with the wave; strongest overlapping ripple wins.
+                            rippleHue = (ageNorm * 360f + dist / fullKeyboardDiag * 360f) % 360f
+                        }
                         needsNextFrame = true
                     }
                 }
             }
+
+            // Only transient illumination uses RGB. At rest every token is Wizard's.
+            val c = if (theme.id == "rgb" && animEnabled &&
+                ((settings.spellPulseEnabled && pulseFrac > 0.04f) ||
+                 (settings.arcaneGlowEnabled && glowFrac > 0.05f))) {
+                val hue = if (pulseFrac > glowFrac) rippleHue else {
+                    val age = now - (keyGlowStartMs[spec.id] ?: now)
+                    (age.toFloat() / glowLifeMs * 360f) % 360f
+                }
+                val rainbow = Color.HSVToColor(floatArrayOf(hue, 0.85f, 1f))
+                theme.colors.copy(
+                    accent = rainbow, accentHighlight = rainbow, glow = rainbow,
+                    keyPressed = blendColors(theme.colors.keyPrimary, rainbow, 0.25f)
+                )
+            } else theme.colors
 
             // Physical compression when pressed
             val compress = if (isPressed) dp(1.5f) else dp(1.5f) * glowFrac * 0.5f

@@ -143,11 +143,40 @@ final class KeyboardViewController: UIInputViewController {
         if key.kind == .osSwitch && needsInputModeSwitchKey {
             btn.addTarget(self, action: #selector(handleInputModeList(from:with:)), for: .allTouchEvents)
         } else {
-            btn.addAction(UIAction { [weak self] _ in
-                self?.handleKeyTap(key)
+            btn.addAction(UIAction { [weak self, weak btn] _ in
+                guard let self else { return }
+                let origin = btn.map { $0.convert(CGPoint(x: $0.bounds.midX, y: $0.bounds.midY), to: self.view) }
+                self.handleKeyTap(key)
+                if let origin { self.animateRGBRipple(from: origin) }
             }, for: .touchUpInside)
         }
         return btn
+    }
+
+    // Finite layer animations restore the existing Wizard appearance automatically.
+    private func animateRGBRipple(from origin: CGPoint) {
+        guard settings.themeId == "rgb", settings.effectiveAnimationsEnabled,
+              settings.spellPulseEnabled, !UIAccessibility.isReduceMotionEnabled,
+              !ProcessInfo.processInfo.isLowPowerModeEnabled else { return }
+        view.layoutIfNeeded()
+        let diagonal = max(hypot(view.bounds.width, view.bounds.height), 1)
+        let duration = 0.54 / max(0.5, min(settings.animationSpeed, 2))
+        for row in stackView.arrangedSubviews.dropFirst() {
+            guard let row = row as? UIStackView else { continue }
+            for case let button as UIButton in row.arrangedSubviews {
+                let center = button.convert(CGPoint(x: button.bounds.midX, y: button.bounds.midY), to: view)
+                let distance = hypot(center.x - origin.x, center.y - origin.y) / diagonal
+                let base = button.layer.borderColor ?? UIColor(white: 0.22, alpha: 1).cgColor
+                let animation = CAKeyframeAnimation(keyPath: "borderColor")
+                animation.values = [base] + (0...5).map {
+                    UIColor(hue: CGFloat($0) / 6, saturation: 0.85, brightness: 1,
+                            alpha: CGFloat(max(0.1, min(settings.glowIntensity, 1)))).cgColor
+                } + [base]
+                animation.duration = duration * 0.5
+                animation.beginTime = CACurrentMediaTime() + Double(distance) * duration * 0.5
+                button.layer.add(animation, forKey: "rgbRipple")
+            }
+        }
     }
 
     @objc private func handleModeCycle() {

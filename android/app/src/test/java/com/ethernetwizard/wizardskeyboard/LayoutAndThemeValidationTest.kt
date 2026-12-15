@@ -84,9 +84,11 @@ class LayoutAndThemeValidationTest {
         assertEquals(7, themes.size)
         val ids = themes.map { it.id }.toSet()
         assertEquals(
-            setOf("ethernetwizard", "arcane", "overclock", "ember", "ghost", "obsidian", "classic_terminal"),
+            setOf("ethernetwizard", "rgb", "overclock", "ember", "ghost", "obsidian", "classic_terminal"),
             ids
         )
+        assertEquals(themes.first { it.id == "ethernetwizard" }.colors,
+            themes.first { it.id == "rgb" }.colors)
         val classic = themes.first { it.id == "classic_terminal" }
         assertEquals(false, classic.defaultMotionEnabled)
     }

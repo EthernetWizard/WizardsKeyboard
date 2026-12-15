@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
 """
-Wizards Keyboard — Phase 1 Animated Motion Film Generator
+Wizards Keyboard — EthernetWizard Theme Showcase
 Renders a 60 FPS demonstration of:
-  1. Arcane Wake (keyboard open perimeter sweep)
-  2. Arcane Glow + Spell Pulse (keypress illumination, compression & neighbor edge pulse)
+  1. Wizard appearance at rest
+  2. Full-keyboard green typing ripples
   3. Enchanted Border (circuit-like perimeter gradient)
   4. Modifier Illumination (Ctrl latch -> Ctrl+C chord -> Shift lock -> settle to rest)
 """
 
 import math
+import json
 import subprocess
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
@@ -45,6 +46,9 @@ C_SUB = (154, 154, 168)    # #9a9aa8
 C_GREEN = (0, 255, 65)     # #00ff41
 C_CYAN = (0, 255, 255)     # #00ffff
 
+LOGO = Image.open(ROOT / "assets/branding/wizard-sticker.png").convert("RGBA")
+LOGO.thumbnail((140, 140), Image.Resampling.LANCZOS)
+
 
 def lerp(a, b, t):
     return a + (b - a) * max(0.0, min(1.0, t))
@@ -56,25 +60,21 @@ def lerp_color(c1, c2, t):
 
 
 # Build 5-row 14-unit Wizard Landscape keyboard geometry
-ROWS_SPEC = [
-    [("`", "~", 1), ("1", "!", 1), ("2", "@", 1), ("3", "#", 1), ("4", "$", 1),
-     ("5", "%", 1), ("6", "^", 1), ("7", "&", 1), ("8", "*", 1), ("9", "(", 1),
-     ("0", ")", 1), ("-", "_", 1), ("=", "+", 1), ("BKSP", "", 1)],
-    [("Tab", "", 1.25), ("Q", "", 1), ("W", "", 1), ("E", "", 1), ("R", "", 1),
-     ("T", "", 1), ("Y", "", 1), ("U", "", 1), ("I", "", 1), ("O", "", 1),
-     ("P", "", 1), ("[", "{", 0.9), ("]", "}", 0.9), ("\\", "|", 0.95)],
-    [("Ctrl", "", 1.35), ("A", "", 1), ("S", "", 1), ("D", "", 1), ("F", "", 1),
-     ("G", "", 1), ("H", "", 1), ("J", "", 1), ("K", "", 1), ("L", "", 1),
-     (";", ":", 1), ("'", '"', 1), ("Enter", "", 1.65)],
-    [("Shift", "", 1.5), ("Z", "", 1), ("X", "", 1), ("C", "", 1), ("V", "", 1),
-     ("B", "", 1), ("N", "", 1), ("M", "", 1), (",", "<", 1), (".", ">", 1),
-     ("/", "?", 1), ("UP", "", 1), ("RShift", "", 1.5)],
-    [("Esc", "", 1.1), ("Globe", "", 1.0), ("Alt", "", 1.1), ("Super", "", 1.1),
-     ("Space", "", 4.6), ("Fn", "", 1.1), ("LT", "", 1), ("DN", "", 1),
-     ("RT", "", 1), ("Del", "", 1)],
-]
+# Read the actual v0.4.3 dense Wizard layout instead of a hand-drawn key map.
+layouts = json.loads((ROOT / "shared/layouts/layouts.json").read_text())["layouts"]
+layout = next(item for item in layouts if item["id"] == "wizard_14u")
+ALIASES = {"KEY_BACKSPACE": "BKSP", "KEY_UP": "UP", "KEY_LEFT": "LT", "KEY_DOWN": "DN", "KEY_RIGHT": "RT"}
+ROWS_SPEC = []
+for row in layout["rows"]:
+    keys = []
+    for key in row["keys"]:
+        label = ALIASES.get(key.get("code"), key["label"])
+        if key["kind"] == "CHAR":
+            label = label.upper()
+        keys.append((label, key.get("shiftLabel", "") if key["kind"] == "CHAR" and not label.isalpha() else "", key["width"]))
+    ROWS_SPEC.append(keys)
 
-FN_LABELS = {"BKSP", "Tab", "Ctrl", "Enter", "Shift", "RShift", "Esc", "Globe", "Alt", "Super", "Fn", "Del", "UP", "LT", "DN", "RT"}
+FN_LABELS = {"Caps", "BKSP", "Tab", "Ctrl", "Enter", "Shift", "RShift", "Esc", "Globe", "Alt", "Super", "Fn", "Del", "UP", "LT", "DN", "RT"}
 DISPLAY_MAP = {"BKSP": "⌫", "Globe": "IME", "RShift": "Shift", "UP": "▲", "LT": "◀", "DN": "▼", "RT": "▶"}
 
 KBD_X, KBD_Y = 72, 266
@@ -111,7 +111,7 @@ KEYS = build_key_rects()
 KEY_BY_ID = {k["id"]: k for k in KEYS}
 
 # Choreographed timeline (seconds)
-# 0.0 - 1.2: Arcane Wake perimeter sweep
+# 0.0 - 1.2: Wizard appearance at rest
 # 1.2 - 4.1: Typing "ssh root@ew" with Arcane Glow + Spell Pulse + Enchanted Border
 # 4.3 - 5.6: Ctrl latch (4.3), then C press (4.9) -> ^C chord -> Ctrl clears
 # 5.8 - 7.2: Shift double-tap lock (5.8, 6.05), type "EW", unlock Shift (6.95)
@@ -141,15 +141,15 @@ KEY_EVENTS = [
 
 def get_phase_label(t):
     if t < 1.2:
-        return "PHASE 1 · ARCANE WAKE (NON-BLOCKING OPEN SWEEP)"
+        return "WIZARD · WIZARD AT REST"
     elif t < 4.2:
-        return "PHASE 2 · ARCANE GLOW + SPELL PULSE + ENCHANTED BORDER"
+        return "WIZARD · GREEN TYPING RIPPLE"
     elif t < 5.6:
-        return "PHASE 3 · MODIFIER LATCH & CHORD (CTRL + C → KEY_EVENT)"
+        return "WIZARD · CTRL + C"
     elif t < 7.25:
-        return "PHASE 4 · MODIFIER LOCK (DOUBLE-TAP SHIFT + LOCK GLYPH)"
+        return "WIZARD · SHIFT LOCK"
     else:
-        return "PHASE 5 · QUIESCENT REST (ZERO IDLE RENDERING)"
+        return "WIZARD · BACK TO WIZARD"
 
 
 def get_typed_text(t):
@@ -205,8 +205,8 @@ def render_frame(frame_idx):
     gdraw = ImageDraw.Draw(glow_layer)
 
     # Header bar
-    draw.text((72, 24), "WIZARDS KEYBOARD  ·  MOTION PREVIEW", font=f_title, fill=(235, 242, 237))
-    draw.text((72, 54), "EthernetWizard Design System · 60 FPS Timing Reference · Forged in curiosity. Wired for the impossible.", font=f_sub, fill=C_SUB)
+    draw.text((72, 24), "WIZARDS KEYBOARD", font=f_title, fill=(235, 242, 237))
+    draw.text((72, 54), "EthernetWizard showcase · v0.4.3 layout · Signature green illumination.", font=f_sub, fill=C_SUB)
     # Phase pill top-right
     phase_txt = get_phase_label(t)
     bbox = draw.textbbox((0, 0), phase_txt, font=f_hud)
@@ -235,12 +235,14 @@ def render_frame(frame_idx):
         draw.text((94, 174), prompt, font=f_term, fill=C_GREEN)
         draw.text((94 + pw_txt, 174), line2 + ("█" if cursor_on else ""), font=f_term, fill=C_TEXT)
 
+    img.paste(LOGO, (1045, 98), LOGO)
+
     # Compute active key glows & neighbor pulses
     key_press_intensity = {}
     pulses = []  # (cx, cy, age)
     for et, kid, _ in KEY_EVENTS:
         age = t - et
-        if 0.0 <= age <= 0.42:
+        if 0.0 <= age <= 0.54:
             # Fast attack (0.04s), smooth exponential decay
             if age < 0.04:
                 val = age / 0.04
@@ -269,15 +271,8 @@ def render_frame(frame_idx):
     status_mid = "CTRL LATCHED" if ctrl_state == "latched" else ("SHIFT LOCKED" if shift_state == "locked" else ("SHIFT LATCHED" if shift_state == "latched" else "ETHERNETWIZARD · 60 FPS"))
     draw.text((KBD_X + 136, KBD_Y + 14), status_mid, font=f_hud, fill=C_GREEN if (ctrl_state != "off" or shift_state != "off") else (120, 134, 125))
 
-    # Arcane Wake (0.0 - 1.15s) or Enchanted Border during activity (1.15 - 7.5s)
-    if t < 1.15:
-        prog = t / 1.15
-        # Dual symmetric wake sweep around perimeter
-        draw_perimeter_arc(gdraw, kbd_rect, prog * 0.5, 0.22, C_GREEN, C_CYAN, width=6)
-        draw_perimeter_arc(gdraw, kbd_rect, 0.5 + prog * 0.5, 0.22, C_CYAN, C_GREEN, width=6)
-        draw_perimeter_arc(draw, kbd_rect, prog * 0.5, 0.22, C_GREEN, C_CYAN, width=3)
-        draw_perimeter_arc(draw, kbd_rect, 0.5 + prog * 0.5, 0.22, C_CYAN, C_GREEN, width=3)
-    elif t < 7.6:
+    # Green perimeter during activity; opening and closing shots are at rest.
+    if 1.25 <= t < 7.6:
         fade = 1.0 if t < 7.1 else max(0.0, 1.0 - (t - 7.1) / 0.5)
         pos = (t * 0.16) % 1.0
         c1 = lerp_color((14, 20, 16), C_GREEN, fade)
@@ -295,15 +290,18 @@ def render_frame(frame_idx):
         elif kid == "Shift":
             mod_st = shift_state
 
-        # Compute Spell Pulse from nearby pressed keys
+        # Full-keyboard green Spell Pulse for the showcase theme.
         neighbor_glow = 0.0
+        diagonal = math.hypot(KBD_W, KBD_H)
         for pcx, pcy, age in pulses:
             dist = math.hypot(ko["cx"] - pcx, ko["cy"] - pcy)
-            if 10.0 < dist < 190.0:
-                wave_r = 25.0 + age * 420.0
-                ring = math.exp(-((dist - wave_r) ** 2) / (2 * 48.0 ** 2))
-                decay = math.exp(-6.0 * age)
-                neighbor_glow = max(neighbor_glow, ring * decay * 0.72)
+            age_norm = age / 0.54
+            if dist > 8:
+                ring = math.exp(-((dist - diagonal * age_norm) ** 2) / (2 * 48.0 ** 2))
+                strength = ring * (1 - age_norm * 0.72) * 0.75 * 0.95
+                if strength > neighbor_glow:
+                    neighbor_glow = strength
+        ripple_color = C_GREEN
 
         # Physical compression on press
         shrink = 2.2 * press
@@ -323,12 +321,12 @@ def render_frame(frame_idx):
             outline = C_GREEN
             ow = 2
         elif press > 0.02:
-            fill = lerp_color(base_fill, (24, 58, 34), press)
-            outline = lerp_color(C_BORDER, C_GREEN, min(1.0, press * 1.4))
+            fill = lerp_color(base_fill, ripple_color, press * 0.25)
+            outline = lerp_color(C_BORDER, ripple_color, min(1.0, press * 1.4))
             ow = 2
         elif neighbor_glow > 0.03:
-            fill = lerp_color(base_fill, (26, 44, 32), neighbor_glow)
-            outline = lerp_color(C_BORDER, C_GREEN, neighbor_glow)
+            fill = lerp_color(base_fill, ripple_color, neighbor_glow * 0.25)
+            outline = lerp_color(C_BORDER, ripple_color, neighbor_glow)
             ow = 1
         elif kid == "Enter":
             fill = (18, 42, 25)
@@ -341,16 +339,16 @@ def render_frame(frame_idx):
 
         # Add glow halo on glow_layer
         if press > 0.05:
-            gc = lerp_color((0, 0, 0), C_GREEN, press * 0.9)
+            gc = lerp_color((0, 0, 0), ripple_color, press * 0.9)
             gdraw.rounded_rectangle([x0 - 2, y0 - 2, x1 + 2, y1 + 2], radius=9, outline=gc, width=5)
             # Animated rotating highlight arc along key border
             arc_pos = (t * 2.8) % 1.0
-            draw_perimeter_arc(gdraw, [x0, y0, x1, y1], arc_pos, 0.35, C_GREEN, C_CYAN, width=4, steps=12)
+            draw_perimeter_arc(gdraw, [x0, y0, x1, y1], arc_pos, 0.35, ripple_color, ripple_color, width=4, steps=12)
         elif mod_st in ("latched", "locked"):
             gc = lerp_color((0, 0, 0), C_GREEN, 0.55 if mod_st == "latched" else 0.78)
             gdraw.rounded_rectangle([x0 - 1, y0 - 1, x1 + 1, y1 + 1], radius=8, outline=gc, width=4)
         elif neighbor_glow > 0.08:
-            gc = lerp_color((0, 0, 0), C_GREEN, neighbor_glow * 0.45)
+            gc = lerp_color((0, 0, 0), ripple_color, neighbor_glow * 0.8)
             gdraw.rounded_rectangle([x0, y0, x1, y1], radius=8, outline=gc, width=2)
 
         # Draw keycap
@@ -395,14 +393,13 @@ def render_frame(frame_idx):
     prog_w = int((W - 144) * (t / DURATION))
     fdraw.rectangle([72, 684, 72 + prog_w, 688], fill=C_GREEN)
     fdraw.text((72, 694), f"t = {t:04.2f}s / {DURATION:.1f}s · 60 FPS", font=f_key_sub, fill=C_SUB)
-    fdraw.text((W - 352, 694), "Design timing preview · Hardware benchmark in Phase 3", font=f_key_sub, fill=C_SUB)
+    fdraw.text((W - 352, 694), "Illustration · Not a device capture", font=f_key_sub, fill=C_SUB)
 
     return final
 
 
 def main():
     mp4_path = OUT_DIR / "wizards-keyboard-motion.mp4"
-    gif_path = OUT_DIR / "wizards-keyboard-motion.gif"
 
     cmd = [
         "ffmpeg", "-y",
@@ -432,14 +429,6 @@ def main():
         raise RuntimeError(f"ffmpeg failed with exit code {ret}")
     print(f"Rendered {mp4_path.name} ({TOTAL_FRAMES} frames @ {FPS} FPS)")
 
-    # Also produce a clean 20 FPS GIF preview for markdown/quick viewing
-    gif_cmd = [
-        "ffmpeg", "-y", "-i", str(mp4_path),
-        "-vf", "fps=20,scale=960:-1:flags=lanczos,split[s0][s1];[s0]palettegen=max_colors=128[p];[s1][p]paletteuse=dither=bayer",
-        str(gif_path),
-    ]
-    subprocess.run(gif_cmd, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    print(f"Rendered {gif_path.name}")
 
 
 if __name__ == "__main__":

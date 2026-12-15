@@ -10,7 +10,7 @@ Official system-wide mobile keyboard by [EthernetWizard](https://ethernetwizard.
   - **Everyday Mode:** Compact 4-row mobile typing layout with generous touch targets and instant mode switching.
   - **Terminal Mode:** Built for Termux, SSH clients, and raw `TYPE_NULL` editors with one-tap `Esc`, `Tab`, `Ctrl`, `Alt`, `|`, `~`, `/`, `-`, arrows, and genuine balanced Android `KeyEvent` dispatch.
 - **Signature EthernetWizard illumination:** Arcane Glow, Spell Pulse, Enchanted Border, Arcane Wake, and non-color Modifier Illumination (underline bar + lock glyph), with full reduced-motion, battery-saver, and master-off controls and zero idle draw callbacks.
-- **Seven official design-token themes:** EthernetWizard, Arcane, Overclock, Ember, Ghost, Obsidian, and Classic Terminal.
+- **Seven official design-token themes:** EthernetWizard, RGB, Overclock, Ember, Ghost, Obsidian, and Classic Terminal.
 - **Privacy by design:** 100% offline. Android declares zero `INTERNET` permission and disables cloud backup. iOS operates with `RequestsOpenAccess = false`. Zero keystroke logging, analytics, or clipboard monitoring.
 
 ## Project Structure
