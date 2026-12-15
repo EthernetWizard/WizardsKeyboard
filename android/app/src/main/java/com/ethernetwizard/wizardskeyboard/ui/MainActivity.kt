@@ -1,5 +1,13 @@
 package com.ethernetwizard.wizardskeyboard.ui
 
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -294,8 +302,57 @@ private fun WizardsSinglePageApp(
         }
 
         val activeThemeName = themes.firstOrNull { it.id == settings.themeId }?.name ?: "Wizard"
-        CollapsibleDropdownCard(
-            title = "THEMES & EFFECTS",
+        var customizing by rememberSaveable { mutableStateOf(false) }
+        var customTab by rememberSaveable { mutableIntStateOf(0) }
+        Button(
+            onClick = { focusManager.clearFocus(); keyboard?.hide(); customizing = true },
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(18.dp),
+            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF173322), contentColor = EwText),
+            border = BorderStroke(1.dp, Color(0xFF356448))
+        ) {
+            Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Text("Customize", fontSize = 20.sp, fontWeight = FontWeight.SemiBold, color = Color.White)
+                    Text("$activeThemeName · Colors, motion & sizing", fontSize = 12.sp, color = EwSubText)
+                }
+                Text("›", fontSize = 30.sp, color = EwGreen)
+            }
+        }
+        if (customizing) {
+            Dialog(onDismissRequest = { customizing = false },
+                properties = DialogProperties(usePlatformDefaultWidth = false)) {
+                Surface(modifier = Modifier.fillMaxSize().padding(12.dp),
+                    color = EwBackplate, shape = RoundedCornerShape(24.dp), border = BorderStroke(1.dp, EwBorder)) {
+                    Column(Modifier.fillMaxSize()) {
+                        Row(Modifier.fillMaxWidth().padding(start = 22.dp, end = 12.dp, top = 16.dp, bottom = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text("Make it yours", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.SemiBold)
+                                Text("Customize your keyboard", color = EwSubText, fontSize = 12.sp)
+                            }
+                            TextButton(onClick = { customizing = false }) { Text("Done", color = EwGreen) }
+                        }
+                        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            listOf("Themes", "Color", "Motion", "Sizing").forEachIndexed { index, label ->
+                                val selected = customTab == index
+                                Box(Modifier.clip(RoundedCornerShape(24.dp))
+                                    .background(if (selected) EwGreen else EwCard)
+                                    .selectable(selected = selected, role = Role.Tab, onClick = { customTab = index })
+                                    .padding(horizontal = 20.dp, vertical = 14.dp)) {
+                                    Text(label, color = if (selected) Color.Black else EwSubText,
+                                        fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                                }
+                            }
+                        }
+                        Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())
+                            .padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                            androidx.compose.runtime.key(customTab) {
+                            when (customTab) {
+                            0 -> {
+        CustomizeSection(
+            title = "Themes & effects",
             badge = activeThemeName.uppercase()
         ) {
             Row(
@@ -310,17 +367,7 @@ private fun WizardsSinglePageApp(
                         updateSettings {
                             it.copy(
                                 themeId = defaults.themeId,
-                                customAccentHex = "",
-                                animationsMasterEnabled = defaults.animationsMasterEnabled,
-                                arcaneGlowEnabled = defaults.arcaneGlowEnabled,
-                                spellPulseEnabled = defaults.spellPulseEnabled,
-                                enchantedBorderEnabled = defaults.enchantedBorderEnabled,
-                                arcaneWakeEnabled = defaults.arcaneWakeEnabled,
-                                glowIntensity = defaults.glowIntensity,
-                                animationSpeed = defaults.animationSpeed,
-                                hapticsEnabled = defaults.hapticsEnabled,
-                                reducedMotion = defaults.reducedMotion,
-                                batterySaverMode = defaults.batterySaverMode
+                                customAccentHex = ""
                             )
                         }
                     },
@@ -328,7 +375,7 @@ private fun WizardsSinglePageApp(
                     border = BorderStroke(1.dp, EwBorder),
                     shape = RoundedCornerShape(6.dp)
                 ) {
-                    Text("RESET TO DEFAULT", fontFamily = FontFamily.Monospace, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    Text("Reset", fontFamily = FontFamily.Monospace, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                 }
             }
             Spacer(Modifier.height(8.dp))
@@ -364,17 +411,20 @@ private fun WizardsSinglePageApp(
             }
         }
 
-        CollapsibleDropdownCard(title = "CUSTOM COLOR", badge = settings.customAccentHex.ifEmpty { "PRESET" }) {
+                            }
+                            1 -> {
+        CustomizeSection(title = "Custom color", badge = settings.customAccentHex.ifEmpty { "PRESET" }) {
             var hex by remember(settings.customAccentHex) { mutableStateOf(settings.customAccentHex) }
             val valid = hex.matches(Regex("#[0-9A-Fa-f]{6}"))
             Text("Choose an accent and glow color. Enter #RRGGBB or tap a swatch.", color = EwSubText, fontSize = 12.sp)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf("#00FF41", "#00E5FF", "#A855F7", "#FF6B2B", "#FFFFFF").forEach { value ->
-                    Box(Modifier.size(40.dp).background(Color(android.graphics.Color.parseColor(value)), CircleShape)
+                    Box(Modifier.size(44.dp).background(Color(android.graphics.Color.parseColor(value)), CircleShape)
                         .clickable { hex = value })
                 }
             }
             OutlinedTextField(value = hex, onValueChange = { hex = it.take(7).uppercase() },
+                modifier = Modifier.fillMaxWidth(),
                 label = { Text("Hex color") }, singleLine = true,
                 isError = hex.isNotEmpty() && !valid,
                 supportingText = { Text("Example: #00FF41") })
@@ -387,8 +437,10 @@ private fun WizardsSinglePageApp(
             }
         }
 
-        CollapsibleDropdownCard(
-            title = "ILLUMINATION & MOTION",
+                            }
+                            2 -> {
+        CustomizeSection(
+            title = "Illumination & motion",
             badge = if (settings.effectiveAnimationsEnabled) "ON" else "OFF"
         ) {
             Row(
@@ -419,7 +471,7 @@ private fun WizardsSinglePageApp(
                     border = BorderStroke(1.dp, EwBorder),
                     shape = RoundedCornerShape(6.dp)
                 ) {
-                    Text("RESET TO DEFAULT", fontFamily = FontFamily.Monospace, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    Text("Reset", fontFamily = FontFamily.Monospace, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                 }
             }
             Spacer(Modifier.height(6.dp))
@@ -455,8 +507,10 @@ private fun WizardsSinglePageApp(
             }
         }
 
-        CollapsibleDropdownCard(
-            title = "GEOMETRY & SIZING",
+                            }
+                            3 -> {
+        CustomizeSection(
+            title = "Geometry & sizing",
             badge = "${(settings.heightScalePortrait * 100).toInt()}%"
         ) {
             Row(
@@ -482,7 +536,7 @@ private fun WizardsSinglePageApp(
                     border = BorderStroke(1.dp, EwBorder),
                     shape = RoundedCornerShape(6.dp)
                 ) {
-                    Text("RESET TO DEFAULT", fontFamily = FontFamily.Monospace, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    Text("Reset", fontFamily = FontFamily.Monospace, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                 }
             }
             SettingSliderRow("Portrait Height", settings.heightScalePortrait, 0.8f..1.35f, "${(settings.heightScalePortrait * 100).toInt()}%") { v ->
@@ -499,6 +553,15 @@ private fun WizardsSinglePageApp(
             }
             SettingSliderRow("Label Size", settings.labelScale, 0.8f..1.4f, "${(settings.labelScale * 100).toInt()}%") { v ->
                 updateSettings { it.copy(labelScale = v) }
+            }
+        }
+
+                            }
+                            }
+                            }
+                        }
+                    }
+                }
             }
         }
 
@@ -715,6 +778,21 @@ private fun WizardsHeroCard(compactForIme: Boolean = false, onTestBounds: (Rect)
             ),
             textStyle = androidx.compose.ui.text.TextStyle(fontFamily = FontFamily.Monospace, fontSize = 14.sp)
         )
+    }
+}
+
+@Composable
+private fun CustomizeSection(title: String, badge: String? = null, content: @Composable () -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(title, color = EwText, fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
+            if (!badge.isNullOrEmpty()) Text(badge, color = EwGreen, fontSize = 12.sp)
+        }
+        Surface(color = EwCard, shape = RoundedCornerShape(18.dp), border = BorderStroke(1.dp, EwBorder)) {
+            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                content()
+            }
+        }
     }
 }
 
