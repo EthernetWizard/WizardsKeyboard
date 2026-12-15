@@ -33,7 +33,7 @@ class SettingsStore(context: Context) {
         defaultMode = KeyboardMode.fromString(prefs.getString(KEY_DEFAULT_MODE, KeyboardMode.WIZARD.name)),
         densePortraitWizard = prefs.getBoolean(KEY_DENSE_PORTRAIT, true),
         customAccentHex = prefs.getString("custom_accent_hex", "")?.takeIf { it.matches(Regex("#[0-9A-Fa-f]{6}")) } ?: "",
-        themeId = (prefs.getString(KEY_THEME_ID, "ethernetwizard") ?: "ethernetwizard").let { if (it !in setOf("ethernetwizard", "overclock", "ghost", "classic_terminal")) "ethernetwizard" else it },
+        themeId = (prefs.getString(KEY_THEME_ID, "ethernetwizard") ?: "ethernetwizard").let { if (it !in setOf("ethernetwizard")) "ethernetwizard" else it },
         heightScalePortrait = prefs.getFloat(KEY_HEIGHT_PORTRAIT, 1.0f).coerceIn(0.8f, 1.35f),
         heightScaleLandscape = prefs.getFloat(KEY_HEIGHT_LANDSCAPE, 1.0f).coerceIn(0.8f, 1.35f),
         bottomChinDp = prefs.getFloat(KEY_BOTTOM_CHIN, 28.0f).coerceIn(0.0f, 64.0f),

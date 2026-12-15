@@ -87,6 +87,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontFamily
@@ -320,9 +321,10 @@ private fun WizardsSinglePageApp(
         }
         if (customizing) {
             Dialog(onDismissRequest = { customizing = false },
-                properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
-                Surface(modifier = Modifier.fillMaxSize()
-                    .windowInsetsPadding(WindowInsets.safeDrawing.union(WindowInsets.ime)).padding(12.dp),
+                properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = true)) {
+                Surface(modifier = Modifier.fillMaxWidth()
+                    .height((LocalConfiguration.current.screenHeightDp * 0.86f).dp)
+                    .padding(12.dp),
                     color = EwBackplate, shape = RoundedCornerShape(24.dp), border = BorderStroke(1.dp, EwBorder)) {
                     Column(Modifier.fillMaxSize()) {
                         Row(Modifier.fillMaxWidth().padding(start = 22.dp, end = 12.dp, top = 4.dp, bottom = 0.dp),
@@ -353,71 +355,13 @@ private fun WizardsSinglePageApp(
             title = "Themes & color",
             badge = activeThemeName.uppercase()
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text("Official Themes (${themes.size})", color = EwSubText, fontFamily = FontFamily.Monospace, fontSize = 11.sp)
-                Button(
-                    onClick = {
-                        val defaults = WizardsSettings()
-                        updateSettings {
-                            it.copy(
-                                themeId = defaults.themeId,
-                                customAccentHex = ""
-                            )
-                        }
-                    },
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1A1E1C), contentColor = EwGreen),
-                    border = BorderStroke(1.dp, EwBorder),
-                    shape = RoundedCornerShape(6.dp)
-                ) {
-                    Text("Reset", fontFamily = FontFamily.Monospace, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                }
-            }
-            Spacer(Modifier.height(8.dp))
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                themes.forEach { theme ->
-                    val selected = settings.themeId == theme.id
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(if (selected) Color(0xFF14281A) else Color(0xFF181B19))
-                            .border(1.dp, if (selected) EwGreen else EwBorder, RoundedCornerShape(8.dp))
-                            .clickable { updateSettings { it.copy(themeId = theme.id, customAccentHex = "") } }
-                            .padding(horizontal = 12.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(16.dp)
-                                .clip(CircleShape)
-                                .background(Color(theme.colors.accent))
-                        )
-                        Spacer(Modifier.width(12.dp))
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(theme.name, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                            Text(theme.description, color = EwSubText, fontSize = 11.5.sp)
-                        }
-                        if (selected) {
-                            Text("ACTIVE", color = EwGreen, fontFamily = FontFamily.Monospace, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                        }
-                    }
-                }
-            }
-            HorizontalDivider(color = EwBorder)
+            Text("Wizard", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+            Text("Dark graphite keys with your choice of accent and glow.", color = EwSubText, fontSize = 12.sp)
+            Spacer(Modifier.height(12.dp))
             Text("Custom accent & glow", color = EwText, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
             var hex by remember(settings.customAccentHex) { mutableStateOf(settings.customAccentHex) }
             val valid = hex.matches(Regex("#[0-9A-Fa-f]{6}"))
-            Text("Choose an accent and glow color. Enter #RRGGBB or tap a swatch.", color = EwSubText, fontSize = 12.sp)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf("#00FF41", "#00E5FF", "#A855F7", "#FF6B2B", "#FFFFFF").forEach { value ->
-                    Box(Modifier.size(44.dp).background(Color(android.graphics.Color.parseColor(value)), CircleShape)
-                        .clickable { hex = value })
-                }
-            }
+            Text("Enter a hex color for the keyboard accent and glow.", color = EwSubText, fontSize = 12.sp)
             OutlinedTextField(value = hex, onValueChange = { hex = it.take(7).uppercase() },
                 modifier = Modifier.fillMaxWidth(),
                 label = { Text("Hex color") }, singleLine = true,
@@ -428,7 +372,7 @@ private fun WizardsSinglePageApp(
                     updateSettings { it.copy(customAccentHex = hex) }
                     focusManager.clearFocus(); keyboard?.hide()
                 }) { Text("Apply color") }
-                Button(onClick = { updateSettings { it.copy(customAccentHex = "") } }) { Text("Use preset") }
+                Button(onClick = { updateSettings { it.copy(customAccentHex = "") } }) { Text("Reset to Wizard") }
             }
         }
 
@@ -807,10 +751,8 @@ private fun CustomizeSection(title: String, badge: String? = null, content: @Com
             Text(title, color = EwText, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
             if (!badge.isNullOrEmpty()) Text(badge, color = EwGreen, fontSize = 12.sp)
         }
-        Surface(color = EwCard, shape = RoundedCornerShape(18.dp), border = BorderStroke(1.dp, EwBorder)) {
-            Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                content()
-            }
+        Column(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            content()
         }
     }
 }

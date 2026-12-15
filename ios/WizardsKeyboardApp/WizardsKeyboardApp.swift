@@ -94,9 +94,6 @@ struct CompanionRootView: View {
                 Section("Theme Preset") {
                     Picker("Theme", selection: $settings.themeId) {
                         Text("Wizard (Default)").tag("ethernetwizard")
-                        Text("Overclock").tag("overclock")
-                        Text("Ghost").tag("ghost")
-                        Text("Classic Terminal").tag("classic_terminal")
                     }
                 }
 

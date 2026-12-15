@@ -83,15 +83,14 @@ class LayoutAndThemeValidationTest {
     }
 
     @Test
-    fun allFourOfficialThemesParseCleanly() {
+    fun wizardIsTheOnlyTheme() {
         val themes = SharedJsonParser.parseThemes(sharedFile("themes/themes.json").readText())
-        assertEquals(4, themes.size)
+        assertEquals(1, themes.size)
         val ids = themes.map { it.id }.toSet()
         assertEquals(
-            setOf("ethernetwizard", "overclock", "ghost", "classic_terminal"),
+            setOf("ethernetwizard"),
             ids
         )
-        val classic = themes.first { it.id == "classic_terminal" }
-        assertEquals(false, classic.defaultMotionEnabled)
+        assertEquals("Wizard", themes.single().name)
     }
 }
