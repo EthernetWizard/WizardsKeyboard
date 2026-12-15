@@ -2,9 +2,7 @@
 
 EthernetWizard · Prepared for Merlin · 13 December 2026  
 Accompanies [architecture-review.md](architecture-review.md).  
-Decision requested: approve the visual direction, portrait layout adaptation, illumination language, theme system, companion app structure, and app icon before Phase 2 Android engine implementation begins.
-
-> **Scope note:** All boards and the 60 FPS motion film in `assets/previews/` are Phase 1 visual design and timing prototypes generated on Linux. No native Android or iOS binary, hardware benchmark, or device verification exists at this stage.
+**Review status · 14 December 2026**. These are proposed designs for Merlin’s approval. The images illustrate target behaviors and the movie shows their timing. Device measurements, privacy compliance and host compatibility require separate evidence. The existing v0.4.3 checkout differs from these concepts, particularly around Fn placement, voice input and debug networking. See the [checkout findings](architecture-review.md#current-checkout-and-release-blockers).
 
 ---
 
@@ -76,7 +74,13 @@ Derived directly from the verified EthernetWizard stylesheet (`#0a0a0a`, `#1a1a1
 ![Application Icon Showcase](../assets/previews/08-app-icon.png)
 
 - Standalone 1024×1024 master asset: [`assets/previews/app-icon-1024.png`](../assets/previews/app-icon-1024.png).
-- Precision dark-graphite sculpted keycap with a geometric illuminated `W` / circuit glyph and active modifier bar, tested across iOS rounded-square, Android circle, Android squircle, small launcher sizes, and dark/light home screens.
+- Precision dark-graphite sculpted keycap with a geometric illuminated `W` / circuit glyph and active modifier bar, illustrated across iOS rounded-square, Android circle, Android squircle, small launcher sizes, and dark/light home screens.
+
+### Board 09 — Portrait Fn placement
+
+![Portrait letters and function layer with matching Fn positions](../assets/previews/09-portrait-fn.png)
+
+The compact control strip sits above five typing rows. Both layers use the same bottom row, including the globe and Fn. The one-shot underline stays visible when motion is disabled. Board 02 applies the same rule to the wide layout. These are Android concepts. On Apple platforms, show only actions supported by the document proxy or a verified host.
 
 ---
 
@@ -92,11 +96,11 @@ Derived directly from the verified EthernetWizard stylesheet (`#0a0a0a`, `#1a1a1
 2. **1.2–4.2 s · Arcane Glow + Spell Pulse + Enchanted Border:** Typing `ssh root@ew` with keycap compression, rotating border illumination, subtle neighbor-edge pulse, and traveling circuit perimeter.
 3. **4.3–5.6 s · Modifier Latch & Chord:** `Ctrl` latches (green outline + underline bar), `C` fires `^C`, and `Ctrl` clears immediately.
 4. **5.7–7.2 s · Modifier Lock:** Double-tapping `Shift` locks uppercase with thick underline + lock glyph, types `EW`, then clears cleanly.
-5. **7.3–8.5 s · Quiescent Rest:** Perimeter illumination fades out completely to verify zero idle rendering overhead.
+5. **7.3–8.5 s · Quiescent Rest:** Perimeter illumination fades out completely to illustrate the intended idle appearance.
 
 ---
 
-## 4. Decisions Needed from Merlin to Begin Phase 2
+## 4. Decisions for Merlin
 
 1. **Architecture approval:** Confirm independent native Kotlin (Android) and Swift (iOS) implementations sharing declarative layouts, themes, design tokens, and behavioral test fixtures.
 2. **Portrait default:** Confirm the **10-column adaptive Wizard layout** as the default for narrow portrait phones, keeping the **14-unit dense grid** as an opt-in density setting.

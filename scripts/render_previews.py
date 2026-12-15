@@ -430,6 +430,8 @@ def build_board_01_wizard_portrait():
         k("↵", flex=1.6, cls="fn accent-enter"),
     ])
 
+    build_portrait_layer_study(util_row, num_row, q_row, a_row, z_row, bot_row)
+
     # Right phone: Dense 14-unit Hacker's Keyboard Portrait Grid
     d_r1 = row_html([
         k("`", "~", cls="dense"), k("1", "!", cls="dense"), k("2", "@", cls="dense"),
@@ -580,6 +582,60 @@ def build_board_01_wizard_portrait():
     render_html_to_png(wrap_page(body), OUT_DIR / "01-wizard-mode-portrait.png", 1320, 820)
 
 
+def build_portrait_layer_study(utilities, numbers, qwerty, home, shift, bottom):
+    """Compare a chord across layers at identical portrait dimensions."""
+    def function_row(start, navigation, digits):
+        functions = [k(f"F{i}", cls="fn") for i in range(start, start + 4)]
+        return row_html(functions + [k(label, cls="fn") for label in navigation]
+                        + [k(digit) for digit in digits])
+
+    active_bottom = bottom.replace(k("Fn", flex=1.25, cls="fn"),
+                                   k("Fn", flex=1.25, cls="fn latched"))
+    layers = [
+        ("Letters", [utilities, numbers, qwerty, home, shift, bottom]),
+        ("Function layer", [
+            utilities,
+            function_row(1, ["Ins", "Home", "PgUp"], "789"),
+            function_row(5, ["Del", "End", "PgDn"], "456"),
+            function_row(9, ["Caps", "×", "÷"], "123"),
+            row_html([k("⇧", flex=1.45, cls="fn"), k("0", flex=2), k("."),
+                      k("+"), k("−"), k("="), k("/"), k("⌫", flex=1.55, cls="fn")]),
+            active_bottom,
+        ]),
+    ]
+    panels = []
+    for name, rows in layers:
+        panels.append(f"""
+          <section><h3>{name}</h3>
+            <div class="kbd-shell">
+              <div class="kbd-strip"><span class="mode-chip">WIZARD ▾</span>
+                <span>Ctrl + {("F" if name == "Letters" else "Fn")}</span></div>
+              <div class="kbd-rows">{"".join(rows)}</div>
+            </div>
+          </section>""")
+    body = f"""
+      <main class="board">
+        <div class="brand-eyebrow">EthernetWizard · Wizard mode · Android portrait</div>
+        <div class="title">One thumb position for both layers</div>
+        <div class="pair">{"".join(panels)}</div>
+        <p>Tap Fn for one key, double-tap to lock, or hold it while pressing a second key.</p>
+        <p class="note">The top controls and bottom row stay in place. Ctrl and Fn can be combined in compatible editors.</p>
+      </main>"""
+    style = """
+      .pair {display:grid;grid-template-columns:1fr 1fr;gap:28px}
+      section {min-width:0}
+      h3 {margin:0 0 14px;font-size:18px}
+      .kbd-shell {border:1px solid #454848;border-radius:14px;padding:12px}
+      .kbd-strip {font:12px var(--font-mono);color:var(--accent)}
+      .key {height:48px}
+      .key.fn {font-size:11px}
+      .key.compact {height:36px}
+      .board {gap:18px}
+      .note {color:#b9bac4;font-size:14px}
+    """
+    render_html_to_png(wrap_page(body, style), OUT_DIR / "09-portrait-fn.png", 1060, 636)
+
+
 def build_board_02_wizard_landscape():
     """Board 02: Wizard Mode Landscape — Full 14-unit 5-row Hacker's Keyboard + Fn Layer"""
     # Primary 5-row 14-unit layout
@@ -634,13 +690,13 @@ def build_board_02_wizard_landscape():
         k("1"), k("2"), k("3"), k("+", cls="fn"), k("Enter", cls="fn accent-enter"),
     ], gap=5)
     fn_r4 = row_html([
-        k("Esc", flex=1.1, cls="fn"), k("🌐", flex=1.0, cls="fn"),
-        k("Alt", flex=1.1, cls="fn"), k("Super", flex=1.1, cls="fn"),
-        k("Space", flex=3.4),
-        k("Fn", flex=1.1, cls="fn locked", badge="🔒"),
-        k("◀", cls="fn"), k("▼", cls="fn"), k("▶", cls="fn"),
-        k("0", flex=1.2), k(".", flex=1.0),
+        k("Shift ⇧", flex=1.5, cls="fn"), k("Ctrl", cls="fn"),
+        k("PrtSc", cls="fn"), k("←", cls="fn"), k("↑", cls="fn"),
+        k("↓", cls="fn"), k("→", cls="fn"), k("Tab", cls="fn"),
+        k("0", flex=2), k("."), k("="), k("Shift ⇧", flex=2, cls="fn"),
     ], gap=5)
+    fn_r5 = r5.replace(k("Fn", flex=1.1, cls="fn"),
+                       k("Fn", flex=1.1, cls="fn locked", badge="🔒"))
 
     body = f"""
     <div class="board">
@@ -662,7 +718,7 @@ def build_board_02_wizard_landscape():
         <div class="kbd-shell enchanted" style="border-radius:10px; padding:10px 10px 12px 10px;">
           <div class="kbd-strip" style="padding-bottom:8px;">
             <span class="mode-chip">WIZARD ▾</span>
-            <span style="font-family:var(--font-mono); font-size:10.5px; color:#8d9c93;">HOST: TERMUX · CTRL LATCHED · HARDWARE-EQUIVALENT KEY EVENTS</span>
+            <span style="font-family:var(--font-mono); font-size:10.5px; color:#8d9c93;">ANDROID CONCEPT · CTRL LATCHED · HOST SUPPORT REQUIRED</span>
             <span style="font-family:var(--font-mono); font-size:10.5px; color:#9a9aa8;">LAYOUT · THEME · ⚙</span>
           </div>
           <div class="kbd-rows" style="gap:6px;">
@@ -687,12 +743,13 @@ def build_board_02_wizard_landscape():
             {fn_r2}
             {fn_r3}
             {fn_r4}
+            {fn_r5}
           </div>
         </div>
       </div>
     </div>
     """
-    render_html_to_png(wrap_page(body), OUT_DIR / "02-wizard-mode-landscape.png", 1360, 820)
+    render_html_to_png(wrap_page(body), OUT_DIR / "02-wizard-mode-landscape.png", 1360, 940)
 
 
 def build_board_03_everyday_and_terminal():
