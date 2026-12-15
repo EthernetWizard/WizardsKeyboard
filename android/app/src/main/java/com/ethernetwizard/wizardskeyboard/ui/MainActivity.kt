@@ -4,6 +4,8 @@ import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.provider.Settings
 import android.view.inputmethod.InputMethodManager
 import androidx.activity.ComponentActivity
@@ -40,6 +42,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -64,15 +67,19 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import com.ethernetwizard.wizardskeyboard.BuildConfig
 import com.ethernetwizard.wizardskeyboard.data.AssetRepository
+import com.ethernetwizard.wizardskeyboard.data.InAppUpdater
 import com.ethernetwizard.wizardskeyboard.data.SettingsStore
+import com.ethernetwizard.wizardskeyboard.data.UpdateCheckResult
 import com.ethernetwizard.wizardskeyboard.model.KeyboardMode
 import com.ethernetwizard.wizardskeyboard.model.ThemeSpec
 import com.ethernetwizard.wizardskeyboard.model.WizardsSettings
+import java.util.concurrent.Executors
 
 private val EwBackplate = Color(0xFF0A0A0A)
 private val EwCard = Color(0xFF131615)
@@ -80,6 +87,8 @@ private val EwBorder = Color(0xFF262E29)
 private val EwGreen = Color(0xFF00FF41)
 private val EwText = Color(0xFFE0E0E0)
 private val EwSubText = Color(0xFF9A9AA8)
+private val updateExecutor = Executors.newSingleThreadExecutor()
+private val mainHandler = Handler(Looper.getMainLooper())
 
 class MainActivity : ComponentActivity() {
     companion object {
@@ -96,7 +105,6 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        deleteSharedPreferences("wizards_dev_updater")
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
@@ -191,7 +199,7 @@ private fun WizardsSinglePageApp(
             .windowInsetsPadding(WindowInsets.statusBars)
             .windowInsetsPadding(WindowInsets.ime.union(WindowInsets.navigationBars))
     ) {
-        // 1. Unified Hero Panel: Brand and live test field
+        // 1. Unified Hero Panel: Brand + Update Icon (↓) + Live Test Field
         Box(
             modifier = Modifier.padding(
                 start = 16.dp,
@@ -247,24 +255,12 @@ private fun WizardsSinglePageApp(
                 }
             }
             Spacer(Modifier.height(8.dp))
-            SettingToggleRow("Dense Wizard layout in portrait", settings.densePortraitWizard) { dense ->
-                updateSettings { it.copy(densePortraitWizard = dense) }
-            }
             Text(
                 "Swipe Spacebar left or right anytime to switch between Wizard, Everyday, and Terminal.",
                 color = EwSubText,
                 fontSize = 11.5.sp,
                 lineHeight = 16.sp
             )
-        }
-
-        CollapsibleDropdownCard(title = "EVERYDAY TYPING") {
-            SettingToggleRow("Offline English suggestions", settings.everydaySuggestionsEnabled) { enabled ->
-                updateSettings { it.copy(everydaySuggestionsEnabled = enabled) }
-            }
-            SettingToggleRow("Correct common English typos on Space", settings.autocorrectEnabled) { enabled ->
-                updateSettings { it.copy(autocorrectEnabled = enabled) }
-            }
         }
 
         val activeThemeName = themes.firstOrNull { it.id == settings.themeId }?.name ?: "EthernetWizard"
@@ -461,7 +457,16 @@ private fun WizardsSinglePageApp(
 
 @Composable
 private fun WizardsHeroCard(compactForIme: Boolean = false) {
+    val context = LocalContext.current
     var sandboxText by remember { mutableStateOf("") }
+    var checking by remember { mutableStateOf(false) }
+    var downloading by remember { mutableStateOf(false) }
+    var progress by remember { mutableIntStateOf(0) }
+    var updateStatus by remember { mutableStateOf<String?>(null) }
+    var statusIsError by remember { mutableStateOf(false) }
+    var availableUpdate by remember { mutableStateOf<UpdateCheckResult.UpdateAvailable?>(null) }
+    var showTokenField by remember { mutableStateOf(false) }
+    var tokenInput by remember { mutableStateOf(InAppUpdater.loadToken(context)) }
 
     EwCardBox(highlight = true) {
         AnimatedVisibility(visible = !compactForIme) {
@@ -488,6 +493,60 @@ private fun WizardsHeroCard(compactForIme: Boolean = false) {
                             fontFamily = FontFamily.Monospace,
                             fontSize = 11.5.sp
                         )
+                        // Inline update check button (↓) — comfortable 42dp touch target
+                        Box(
+                            modifier = Modifier
+                                .size(42.dp)
+                                .clip(RoundedCornerShape(9.dp))
+                                .background(if (checking || availableUpdate != null) Color(0xFF142E1B) else Color(0xFF1A201C))
+                                .border(1.2.dp, if (availableUpdate != null || checking) EwGreen else Color(0x8800FF41), RoundedCornerShape(9.dp))
+                                .clickable(enabled = !checking && !downloading) {
+                                    checking = true
+                                    statusIsError = false
+                                    availableUpdate = null
+                                    updateStatus = "Checking for updates..."
+                                    val activeToken = tokenInput.trim()
+                                    if (activeToken.isNotEmpty()) {
+                                        InAppUpdater.saveToken(context, activeToken)
+                                    }
+                                    updateExecutor.execute {
+                                        val result = InAppUpdater.checkLatestRelease(BuildConfig.VERSION_NAME, activeToken)
+                                        mainHandler.post {
+                                            checking = false
+                                            when (result) {
+                                                is UpdateCheckResult.UpToDate -> {
+                                                    statusIsError = false
+                                                    updateStatus = "✓ Up to date (${result.latestTag})"
+                                                }
+                                                is UpdateCheckResult.UpdateAvailable -> {
+                                                    statusIsError = false
+                                                    availableUpdate = result
+                                                    val mb = String.format("%.1f MB", result.sizeBytes / (1024f * 1024f))
+                                                    updateStatus = "Update ready: ${result.latestTag} ($mb)"
+                                                }
+                                                is UpdateCheckResult.AuthRequired -> {
+                                                    statusIsError = true
+                                                    showTokenField = true
+                                                    updateStatus = "Authentication required — enter a read-only GitHub token below."
+                                                }
+                                                is UpdateCheckResult.Error -> {
+                                                    statusIsError = true
+                                                    updateStatus = result.message
+                                                }
+                                            }
+                                        }
+                                    }
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = if (checking) "…" else "↓",
+                                color = EwGreen,
+                                fontFamily = FontFamily.Monospace,
+                                fontSize = 20.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
                     }
                 }
 
@@ -499,6 +558,87 @@ private fun WizardsHeroCard(compactForIme: Boolean = false) {
             }
         }
 
+        // Inline update status / download controls (only visible after tapping ↓)
+        AnimatedVisibility(visible = updateStatus != null || downloading || availableUpdate != null || showTokenField) {
+            Column(modifier = Modifier.padding(bottom = 10.dp)) {
+                updateStatus?.let { msg ->
+                    Text(
+                        text = msg,
+                        color = if (statusIsError) Color(0xFFFFB830) else EwGreen,
+                        fontFamily = FontFamily.Monospace,
+                        fontSize = 11.5.sp
+                    )
+                }
+                if (downloading) {
+                    Spacer(Modifier.height(6.dp))
+                    LinearProgressIndicator(
+                        progress = { progress / 100f },
+                        modifier = Modifier.fillMaxWidth(),
+                        color = EwGreen,
+                        trackColor = Color(0xFF252B27)
+                    )
+                    Spacer(Modifier.height(3.dp))
+                    Text("Downloading... $progress%", color = EwGreen, fontFamily = FontFamily.Monospace, fontSize = 10.5.sp)
+                }
+                val upd = availableUpdate
+                if (upd != null) {
+                    Spacer(Modifier.height(8.dp))
+                    Button(
+                        onClick = {
+                            if (downloading) return@Button
+                            downloading = true
+                            progress = 0
+                            statusIsError = false
+                            updateStatus = "Downloading ${upd.latestTag}..."
+                            val activeToken = tokenInput.trim()
+                            updateExecutor.execute {
+                                val res = InAppUpdater.downloadApk(context, upd.assetApiUrl, activeToken) { pct ->
+                                    mainHandler.post { progress = pct }
+                                }
+                                mainHandler.post {
+                                    downloading = false
+                                    res.onSuccess { file ->
+                                        val note = InAppUpdater.launchApkInstaller(context, file)
+                                        updateStatus = note ?: "Installer opened for ${upd.latestTag}."
+                                    }.onFailure { err ->
+                                        statusIsError = true
+                                        updateStatus = err.message ?: "Download failed."
+                                    }
+                                }
+                            }
+                        },
+                        enabled = !downloading,
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = ButtonDefaults.buttonColors(containerColor = EwGreen, contentColor = Color.Black),
+                        shape = RoundedCornerShape(8.dp)
+                    ) {
+                        Text("DOWNLOAD & INSTALL ${upd.latestTag}", fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold)
+                    }
+                }
+                if (showTokenField) {
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedTextField(
+                        value = tokenInput,
+                        onValueChange = {
+                            tokenInput = it
+                            InAppUpdater.saveToken(context, it)
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true,
+                        visualTransformation = PasswordVisualTransformation(),
+                        placeholder = { Text("GitHub read-only token (stored locally only)", color = EwSubText, fontSize = 11.5.sp) },
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = EwGreen,
+                            unfocusedBorderColor = EwBorder,
+                            focusedTextColor = EwText,
+                            unfocusedTextColor = EwText,
+                            cursorColor = EwGreen
+                        ),
+                        textStyle = androidx.compose.ui.text.TextStyle(fontFamily = FontFamily.Monospace, fontSize = 12.sp)
+                    )
+                }
+            }
+        }
 
         // Live test field directly below motto inside the same panel
         OutlinedTextField(
@@ -654,7 +794,7 @@ private fun PrivacyByDesignDropdown() {
     ) {
         Text(
             "• Never logs, transmits, or persists typed text, passwords, or clipboard contents.\n" +
-                "• All builds omit internet permission and cloud backup is disabled.\n" +
+                "• Production release builds declare zero INTERNET permission; cloud backup is disabled.\n" +
                 "• Optional RECORD_AUDIO is tap-to-talk only and uses Android's on-device speech recognizer (no background listening, no audio stored or uploaded).\n" +
                 "• Automatically masks landscape preview and suppresses suggestions in password fields.\n" +
                 "• Zero analytics, advertising, or crash-tracking SDKs.",

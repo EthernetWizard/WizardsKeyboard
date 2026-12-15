@@ -77,7 +77,7 @@ object EditorClassifier {
 
         return EditorProfile(
             isSensitivePassword = isSensitive,
-            suppressSuggestions = typeClass != InputType.TYPE_CLASS_TEXT || isSensitive || isUriOrEmail || noSuggestionsFlag || noLearningFlag || isTerminalHost || isRemoteDesktopHost,
+            suppressSuggestions = isSensitive || isUriOrEmail || noSuggestionsFlag || noLearningFlag || isTerminalHost || isRemoteDesktopHost,
             isTerminalHost = isTerminalHost,
             isRemoteDesktopHost = isRemoteDesktopHost,
             isRawTypeNull = isRawTypeNull,

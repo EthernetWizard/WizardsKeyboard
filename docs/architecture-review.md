@@ -1,15 +1,7 @@
 # Wizards Keyboard • Architecture review
 
 EthernetWizard · Prepared for Merlin · 13 December 2026  
-**14 December 2026 review update** · Merlin’s decision covers the architecture and [visual proposal](visual-review.md). The original research below describes the intended product. The checkout found on resumption already contained Android and iOS source at revision `3c45c44`. The following observations supersede the original environment and build-status notes.
-
-### Current checkout and release blockers
-
-- Android uses compile/target SDK 35 and min SDK 26. JDK 17, Gradle, SDK Build Tools 35 and platform tools are now present. The proposed SDK 37 migration remains a separate decision. The iOS tree contains an XcodeGen specification, Swift sources and tests. Xcode compilation and simulator and device verification are outstanding.
-- The existing APK and AAB matched both entries in [SHA256SUMS.txt](../artifacts/SHA256SUMS.txt). Android aapt identified the APK as `com.ethernetwizard.wizardskeyboard` 0.4.3 (19). Checksums establish local file consistency only. Neither archive was rebuilt or installed during this review.
-- **Privacy gate open.** The inspected debug APK requests INTERNET, REQUEST_INSTALL_PACKAGES and RECORD_AUDIO. The first two come from the [debug manifest](../android/app/src/debug/AndroidManifest.xml). The [main manifest](../android/app/src/main/AndroidManifest.xml) includes microphone access. A separate Android speech service can process audio even if the IME lacks internet permission. [VoiceInputController](../android/app/src/main/java/com/ethernetwizard/wizardskeyboard/ime/VoiceInputController.kt) falls back to the default recognizer and merely requests offline preference. No transmission was observed or tested. For the requested baseline, remove the updater permissions from keyboard builds and omit voice input or require an available on-device recognizer with explicit microphone opt-in. Audit final release artifacts independently.
-- **Layout gate open.** The [shared data](../shared/layouts/layouts.json) assigns Fn to the first row in adaptive Wizard and the fifth in dense Wizard. The common Fn page places it on row four. Its center moves from about 48% or 68% of row width to 54%, based on declared weights before spacing. The [Android service](../android/app/src/main/java/com/ethernetwizard/wizardskeyboard/ime/WizardsKeyboardService.kt) selects that shared page. The [iOS view controller](../ios/WizardsKeyboardExtension/KeyboardViewController.swift) selects its Wizard layout by density without choosing the Fn page. The revised boards propose retaining the original hit rectangle per layout. After approval, test tap, double-tap and held Fn across layer changes in both orientations.
-- The [Apple extension plist](../ios/WizardsKeyboardExtension/Info.plist) declares RequestsOpenAccess false. The proposed App Group configuration and real-device behavior remain unverified. No physical-device, emulator, latency, host-compatibility or release-security result is inferred from preview artwork.
+Decision requested: approve the native architecture and the accompanying [visual review](visual-review.md) before Phase 2. Findings below come from source and platform documentation. Behavioral and performance targets apply to future builds.
 
 ## 1. Hacker’s Keyboard
 
@@ -105,7 +97,7 @@ README.md  LICENSE  NOTICE  PRIVACY.md  SECURITY.md  CHANGELOG.md
 
 ## 9. Development tools
 
-At the initial 13 December inspection, the host was x86-64 Linux. Git 2.56.1, Python/Pillow, FFmpeg, ffprobe and Chromium are available. Java, Kotlin compiler, Gradle, adb, sdkmanager, emulator, Swift and xcodebuild were absent from PATH at inspection. The usual SDK locations and /dev/kvm were absent. Android hardware availability is unverified. No toolchain installation or signing operation was needed for this review.
+This host is x86-64 Linux. Git 2.56.1, Python/Pillow, FFmpeg, ffprobe and Chromium are available. Java, Kotlin compiler, Gradle, adb, sdkmanager, emulator, Swift and xcodebuild were absent from PATH at inspection. The usual SDK locations and /dev/kvm were absent. Android hardware availability is unverified. No toolchain installation or signing operation was needed for this review.
 
 For Phase 2, pin JDK 17, Android SDK platform 37, AGP 9.5.0, Gradle wrapper 9.6.0, compatible Kotlin/Compose dependencies, SDK Build Tools and platform tools. AGP documents Build Tools 36.0.0 as its default. Lock checksums and dependencies, then validate a clean build from the wrapper. Proposed initial support floors are Android 8/API 26 and iOS/iPadOS 17, subject to approval and minimum-device testing. Provide an emulator and at least one physical phone and tablet across the test program. [AGP compatibility table](https://developer.android.com/build/releases/agp-9-5-0-release-notes)
 
@@ -146,9 +138,9 @@ Run a fixed synthetic workload with a release-like build on midrange hardware at
 
 The largest product risks are dense portrait hit targets, inconsistent terminal semantics, accidental retention by diagnostic or language features, and iOS restrictions on system shortcuts. Mitigation is specific to each risk: adaptive geometry and paged keys, verified opt-in host profiles, a small inspectable dependency set, and capability-specific layouts. Supply screen-reader-operable alternatives to chords and drag gestures. The desktop-inspired layout adds platform translation, terminology and localization costs. Begin with US English and place locale-sensitive strings and dead-key actions in the schema.
 
-Apple compilation and device validation need a Mac. Store identity, signing, minimum OS choices, dictionary provenance and distribution license remain open. The preview film demonstrates a design timing curve only. The current checkout findings above describe the existing debug files and outstanding verification.
+Tooling gaps block mobile builds on this host. Apple compilation and device validation need a Mac. Store identity, signing, minimum OS choices, dictionary provenance and distribution license remain open. The preview film demonstrates a design timing curve only. No Wizards Keyboard native build, runtime benchmark, security certification or physical-device pass exists at this stage.
 
 ## 14. Recommended next action
 
-Approve the independent native architecture and review the boards at phone size. Decide whether narrow portrait should default to the ten-column adaptation, whether the proposed support floors fit the audience, and whether restrained green edge lighting is the desired default. With approval, the first Android validation pass should enable the Android IME, type into a standard editor, send a verified Ctrl chord to Termux, switch keyboards, announce a modifier state with TalkBack and clear held state on focus loss. Capture the effects-off baseline before adding animation.
+Approve the independent native architecture and review the boards at phone size. Decide whether narrow portrait should default to the ten-column adaptation, whether the proposed support floors fit the audience, and whether restrained green edge lighting is the desired default. With approval, the first implementation slice should enable the Android IME, type into a standard editor, send a verified Ctrl chord to Termux, switch keyboards, announce a modifier state with TalkBack and clear held state on focus loss. Capture the effects-off baseline before adding animation.
 

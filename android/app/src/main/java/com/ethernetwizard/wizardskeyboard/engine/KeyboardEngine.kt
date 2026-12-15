@@ -43,8 +43,6 @@ class KeyboardEngine {
             val mod = ModifierKey.fromCode(key.code) ?: return
             heldModifierPointers[pointerId] = mod
             chordConsumedPointers.remove(pointerId)
-        } else if (key.kind != KeyKind.SPACER) {
-            chordConsumedPointers.addAll(heldModifierPointers.keys)
         }
     }
 
@@ -60,7 +58,7 @@ class KeyboardEngine {
         }
 
         if (key.kind == KeyKind.MODIFIER) {
-            val mod = heldModifierPointers.remove(pointerId) ?: return emptyList()
+            val mod = heldModifierPointers.remove(pointerId) ?: ModifierKey.fromCode(key.code) ?: return emptyList()
             val wasChord = chordConsumedPointers.remove(pointerId)
             if (!wasChord) {
                 cycleModifierTap(mod)
@@ -82,15 +80,11 @@ class KeyboardEngine {
         return onPointerUp(syntheticPointer, key)
     }
 
-    fun cancelPointers() {
+    fun onFocusLost() {
+        latchStates.clear()
         heldModifierPointers.clear()
         chordConsumedPointers.clear()
         longPressConsumedPointers.clear()
-    }
-
-    fun onFocusLost() {
-        cancelPointers()
-        latchStates.clear()
         symbolsLayerActive = false
         emojiLayerActive = false
     }

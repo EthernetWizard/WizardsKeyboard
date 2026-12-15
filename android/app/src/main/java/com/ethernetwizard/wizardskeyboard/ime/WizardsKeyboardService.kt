@@ -44,9 +44,22 @@ class WizardsKeyboardService : InputMethodService(), KeyboardViewListener {
     private var activeMode: KeyboardMode = KeyboardMode.WIZARD
     private var editorProfile: EditorProfile = EditorClassifier.classify(null)
 
-    private val previewSync = Runnable { syncLandscapeInputPreview() }
-    private var inputViewActive = false
-    private val pacedQueue = ArrayDeque<String>()
+    // Transient in-memory horizontal preview buffer for hosts without readable text buffers (Moonlight/TYPE_NULL)
+    // Never persisted or logged; cleared on Enter, Esc, focus loss, hide, or password fields.
+    private val localBefore = StringBuilder()
+    private val localAfter = StringBuilder()
+    private var hostSupportsReadableText: Boolean = false
+
+    // Paced physical keystroke queue for remote-desktop / TYPE_NULL voice dictation.
+    // Prevents overflowing Linux uinput/evdev's 64-event kernel ring buffer (SYN_DROPPED)
+    // or Moonlight UDP packet reordering when dictating full sentences.
+    private data class PacedKeyItem(
+        val step: KeyChordStep?,
+        val fallbackCommitChar: String?,
+        val previewChar: Char?,
+        val delayAfterMs: Long
+    )
+    private val pacedQueue = ArrayDeque<PacedKeyItem>()
     private var pacedDrainScheduled = false
     private val pacedDrainRunnable = object : Runnable {
         override fun run() {
@@ -61,10 +74,18 @@ class WizardsKeyboardService : InputMethodService(), KeyboardViewListener {
                 cancelPacedVoiceStream()
                 return
             }
-            dispatcher.dispatch(ic, OutputAction.CommitText(item), editorProfile)
+            if (item.step != null) {
+                dispatcher.sendSingleStep(ic, item.step)
+            } else if (item.fallbackCommitChar != null) {
+                ic.commitText(item.fallbackCommitChar, 1)
+            }
+            if (item.previewChar != null) {
+                updateLocalPreviewForAction(OutputAction.CommitText(item.previewChar.toString()))
+                syncLandscapeInputPreview()
+            }
             if (pacedQueue.isNotEmpty()) {
                 pacedDrainScheduled = true
-                mainHandler.postDelayed(this, 24L)
+                mainHandler.postDelayed(this, item.delayAfterMs)
             } else {
                 schedulePreviewSync()
             }
@@ -127,84 +148,7 @@ class WizardsKeyboardService : InputMethodService(), KeyboardViewListener {
         return view
     }
 
-    private var candidateStrip: android.widget.LinearLayout? = null
-    private val typingLocale = java.util.Locale.ENGLISH
-    private val corrections = mapOf("teh" to "the", "adn" to "and", "hte" to "the", "thier" to "their",
-        "recieve" to "receive", "tommorow" to "tomorrow", "becuase" to "because", "woudl" to "would")
-    private val completions = ("about after again already also always and another answer any around back because before " +
-        "between both busy call can could day dinner done early email evening everyone feel fine first following " +
-        "good great happy have hello help here home hope how just know later leave like looking lunch " +
-        "meeting message morning need next night now okay please ready really receive see send should " +
-        "some soon sorry still sure talk thank thanks that the their them then there these they thing " +
-        "think this those time today together tomorrow tonight too wait want week welcome well went " +
-        "were what when where which while who will with work would write year yes yesterday you your").split(" ")
-
-    override fun onCreateCandidatesView(): View = android.widget.LinearLayout(this).also {
-        candidateStrip = it
-        it.setBackgroundColor(Color.rgb(26, 26, 26))
-    }
-
-    private fun proseAllowed() = inputViewActive && activeMode == KeyboardMode.EVERYDAY &&
-        !editorProfile.suppressSuggestions && currentInputEditorInfo?.inputType != null
-
-    private fun wordBeforeCursor(): String {
-        if (!proseAllowed()) return ""
-        val ic = currentInputConnection ?: return ""
-        if (!ic.getSelectedText(0).isNullOrEmpty()) return ""
-        if (ic.getTextAfterCursor(1, 0)?.firstOrNull()?.isLetter() == true) return ""
-        val before = ic.getTextBeforeCursor(33, 0)?.toString().orEmpty()
-        val word = before.takeLastWhile { it in 'A'..'Z' || it in 'a'..'z' }
-        return word.takeIf { it.length in 2..32 && (before.length == word.length ||
-            before[before.length - word.length - 1].isWhitespace()) }.orEmpty()
-    }
-
-    private fun applyWord(original: String, replacement: String): Boolean {
-        val ic = currentInputConnection ?: return false
-        if (wordBeforeCursor() != original) return false
-        // Limit edits to hosts that expose a collapsed absolute selection.
-        val state = ic.getExtractedText(android.view.inputmethod.ExtractedTextRequest().apply {
-            hintMaxChars = 96
-            hintMaxLines = 1
-        }, 0) ?: return false
-        val end = state.selectionEnd
-        if (end != state.selectionStart || end < original.length ||
-            state.text?.toString()?.take(end)?.takeLast(original.length) != original) return false
-        val absoluteEnd = state.startOffset + end
-        ic.beginBatchEdit()
-        try {
-            if (!ic.setComposingRegion(absoluteEnd - original.length, absoluteEnd)) return false
-            return ic.commitText(replacement, 1)
-        } finally {
-            ic.finishComposingText()
-            ic.endBatchEdit()
-        }
-    }
-
-    private fun matchCase(word: String, candidate: String) = when {
-        word.all { it.isUpperCase() } -> candidate.uppercase(typingLocale)
-        word.first().isUpperCase() -> candidate.replaceFirstChar { it.uppercaseChar() }
-        else -> candidate
-    }
-
-    private fun refreshCandidates() {
-        val word = if (settings.everydaySuggestionsEnabled) wordBeforeCursor() else ""
-        val prefix = word.lowercase(typingLocale)
-        val words = if (prefix.isEmpty()) emptyList() else
-            (listOfNotNull(corrections[prefix]) + completions.filter { it.startsWith(prefix) && it != prefix })
-                .distinct().take(3)
-        setCandidatesViewShown(words.isNotEmpty())
-        val strip = candidateStrip ?: return
-        strip.removeAllViews()
-        for (candidate in words) {
-            val value = matchCase(word, candidate)
-            strip.addView(android.widget.Button(this).apply {
-                text = value
-                isAllCaps = false
-                setOnClickListener { applyWord(word, value + " "); refreshCandidates() }
-            }, android.widget.LinearLayout.LayoutParams(0, -2, 1f))
-        }
-    }
-
+    override fun onCreateCandidatesView(): View? = null
 
     override fun onEvaluateFullscreenMode(): Boolean = false
 
@@ -257,10 +201,7 @@ class WizardsKeyboardService : InputMethodService(), KeyboardViewListener {
         voiceController.cancel()
         cancelPacedVoiceStream()
         engine.onFocusLost()
-        inputViewActive = false
-        candidateStrip?.removeAllViews()
-        setCandidatesViewShown(false)
-        mainHandler.removeCallbacks(previewSync)
+        clearLocalPreviewBuffer()
         settings = settingsStore.load()
         editorProfile = EditorClassifier.classify(attribute)
         activeMode = if (editorProfile.isTerminalHost) {
@@ -273,7 +214,6 @@ class WizardsKeyboardService : InputMethodService(), KeyboardViewListener {
 
     override fun onStartInputView(info: EditorInfo?, restarting: Boolean) {
         super.onStartInputView(info, restarting)
-        inputViewActive = true
         configureImeWindow()
         refreshView()
         syncLandscapeInputPreview()
@@ -290,17 +230,13 @@ class WizardsKeyboardService : InputMethodService(), KeyboardViewListener {
     ) {
         super.onUpdateSelection(oldSelStart, oldSelEnd, newSelStart, newSelEnd, candidatesStart, candidatesEnd)
         syncLandscapeInputPreview()
-        refreshCandidates()
     }
 
     override fun onFinishInputView(finishingInput: Boolean) {
         voiceController.cancel()
         cancelPacedVoiceStream()
         engine.onFocusLost()
-        inputViewActive = false
-        candidateStrip?.removeAllViews()
-        setCandidatesViewShown(false)
-        mainHandler.removeCallbacks(previewSync)
+        clearLocalPreviewBuffer()
         keyboardView?.clearTransientState()
         super.onFinishInputView(finishingInput)
     }
@@ -309,10 +245,7 @@ class WizardsKeyboardService : InputMethodService(), KeyboardViewListener {
         voiceController.cancel()
         cancelPacedVoiceStream()
         engine.onFocusLost()
-        inputViewActive = false
-        candidateStrip?.removeAllViews()
-        setCandidatesViewShown(false)
-        mainHandler.removeCallbacks(previewSync)
+        clearLocalPreviewBuffer()
         keyboardView?.clearTransientState()
         super.onFinishInput()
     }
@@ -329,10 +262,7 @@ class WizardsKeyboardService : InputMethodService(), KeyboardViewListener {
         cancelPacedVoiceStream()
         settingsStore.unregisterListener(prefsListener)
         engine.onFocusLost()
-        inputViewActive = false
-        candidateStrip?.removeAllViews()
-        setCandidatesViewShown(false)
-        mainHandler.removeCallbacks(previewSync)
+        clearLocalPreviewBuffer()
         keyboardView?.clearTransientState()
         super.onDestroy()
     }
@@ -354,11 +284,6 @@ class WizardsKeyboardService : InputMethodService(), KeyboardViewListener {
         refreshView()
     }
 
-    override fun onPointersCancelled() {
-        engine.cancelPointers()
-        refreshView()
-    }
-
     override fun onKeyRepeat(key: KeySpec) {
         val actions = engine.onKeyRepeat(key)
         handleActions(actions)
@@ -371,10 +296,9 @@ class WizardsKeyboardService : InputMethodService(), KeyboardViewListener {
     }
 
     override fun onModeSwipe(direction: Int) {
-        engine.onFocusLost()
+        engine.clearSymbolsLayer()
         activeMode = if (direction >= 0) activeMode.next() else activeMode.previous()
         refreshView()
-        refreshCandidates()
         keyboardView?.showModeNameOnSpacebar()
     }
 
@@ -382,6 +306,7 @@ class WizardsKeyboardService : InputMethodService(), KeyboardViewListener {
         val ic = currentInputConnection ?: return
         val action = OutputAction.SpecialKey("KEY_BACKSPACE")
         dispatcher.dispatch(ic, action, editorProfile)
+        updateLocalPreviewForAction(action)
         schedulePreviewSync()
     }
 
@@ -396,18 +321,15 @@ class WizardsKeyboardService : InputMethodService(), KeyboardViewListener {
                 is OutputAction.SwitchLayer -> Unit
                 is OutputAction.SpecialKey -> {
                     if (action.code == "VOICE_INPUT") {
-                        if (!editorProfile.isSensitivePassword) voiceController.toggle()
+                        voiceController.toggle()
                     } else {
-                        if (action.code == "KEY_SPACE" && !action.ctrl && !action.alt && !action.superKey &&
-                            !action.shift && settings.autocorrectEnabled) {
-                            val original = wordBeforeCursor()
-                            corrections[original.lowercase(typingLocale)]?.let { applyWord(original, matchCase(original, it)) }
-                        }
                         dispatcher.dispatch(ic, action, editorProfile)
+                        updateLocalPreviewForAction(action)
                     }
                 }
                 else -> {
                     dispatcher.dispatch(ic, action, editorProfile)
+                    updateLocalPreviewForAction(action)
                 }
             }
         }
@@ -416,19 +338,43 @@ class WizardsKeyboardService : InputMethodService(), KeyboardViewListener {
 
     private fun commitSpokenText(spoken: String) {
         val ic = currentInputConnection ?: return
-        if (!inputViewActive || editorProfile.isSensitivePassword) return
-        val normalized = if (editorProfile.isRemoteDesktopHost || editorProfile.isRawTypeNull)
-            KeyChordBuilder.normalizeForPhysicalTyping(spoken).trim() else spoken.trim()
+        val normalized = KeyChordBuilder.normalizeForPhysicalTyping(spoken).trim()
         if (normalized.isEmpty()) return
 
         // Add a leading space when dictating right after existing text without trailing whitespace
-        val prevChar = ic.getTextBeforeCursor(1, 0)?.lastOrNull()
+        val prevChar = ic.getTextBeforeCursor(1, 0)?.lastOrNull() ?: localBefore.lastOrNull()
         val needsLeadingSpace = prevChar != null && !prevChar.isWhitespace()
         val payload = if (needsLeadingSpace) " $normalized" else normalized
 
         if (editorProfile.isRemoteDesktopHost || editorProfile.isRawTypeNull) {
-            payload.codePoints().forEachOrdered { point ->
-                pacedQueue.addLast(String(Character.toChars(point)))
+            // Pace every physical KeyEvent step across mainHandler so Moonlight -> Sunshine -> Linux uinput/evdev
+            // never overflows its 64-event kernel buffer or scrambles Shift transitions.
+            for (ch in payload) {
+                val mapped = KeyChordBuilder.charToPhysicalKey(ch)
+                if (mapped != null) {
+                    val (keyCode, needsShift) = mapped
+                    val steps = KeyChordBuilder.buildChord(keyCode = keyCode, shift = needsShift)
+                    for ((idx, step) in steps.withIndex()) {
+                        val isLastStep = idx == steps.lastIndex
+                        pacedQueue.addLast(
+                            PacedKeyItem(
+                                step = step,
+                                fallbackCommitChar = null,
+                                previewChar = if (isLastStep) ch else null,
+                                delayAfterMs = if (isLastStep) 14L else 6L
+                            )
+                        )
+                    }
+                } else {
+                    pacedQueue.addLast(
+                        PacedKeyItem(
+                            step = null,
+                            fallbackCommitChar = ch.toString(),
+                            previewChar = ch,
+                            delayAfterMs = 14L
+                        )
+                    )
+                }
             }
             if (!pacedDrainScheduled && pacedQueue.isNotEmpty()) {
                 pacedDrainScheduled = true
@@ -437,6 +383,7 @@ class WizardsKeyboardService : InputMethodService(), KeyboardViewListener {
             }
         } else {
             ic.commitText(payload, 1)
+            updateLocalPreviewForAction(OutputAction.CommitText(payload))
             schedulePreviewSync()
         }
     }
@@ -447,22 +394,86 @@ class WizardsKeyboardService : InputMethodService(), KeyboardViewListener {
         pacedDrainScheduled = false
     }
 
+    private fun updateLocalPreviewForAction(action: OutputAction) {
+        if (editorProfile.isSensitivePassword) {
+            clearLocalPreviewBuffer()
+            return
+        }
+        when (action) {
+            is OutputAction.CommitText -> {
+                localBefore.append(action.text)
+                if (localBefore.length > 160) {
+                    localBefore.delete(0, localBefore.length - 160)
+                }
+            }
+            is OutputAction.KeyEventAction -> {
+                if (action.ctrl || action.superKey || action.alt) {
+                    clearLocalPreviewBuffer()
+                } else {
+                    localBefore.append(action.key)
+                }
+            }
+            is OutputAction.SpecialKey -> {
+                val hasMod = action.ctrl || action.alt || action.superKey
+                when (action.code) {
+                    "KEY_SPACE" -> if (!hasMod) localBefore.append(' ') else clearLocalPreviewBuffer()
+                    "KEY_BACKSPACE" -> if (localBefore.isNotEmpty()) localBefore.deleteCharAt(localBefore.length - 1)
+                    "KEY_DELETE" -> if (localAfter.isNotEmpty()) localAfter.deleteCharAt(0)
+                    "KEY_LEFT" -> if (!hasMod && localBefore.isNotEmpty()) {
+                        val c = localBefore[localBefore.length - 1]
+                        localBefore.deleteCharAt(localBefore.length - 1)
+                        localAfter.insert(0, c)
+                    }
+                    "KEY_RIGHT" -> if (!hasMod && localAfter.isNotEmpty()) {
+                        val c = localAfter[0]
+                        localAfter.deleteCharAt(0)
+                        localBefore.append(c)
+                    }
+                    "KEY_ENTER", "KEY_ESC" -> clearLocalPreviewBuffer()
+                }
+            }
+            else -> Unit
+        }
+    }
+
+    private fun clearLocalPreviewBuffer() {
+        localBefore.setLength(0)
+        localAfter.setLength(0)
+        hostSupportsReadableText = false
+    }
+
     private fun schedulePreviewSync() {
-        mainHandler.removeCallbacks(previewSync)
-        if (inputViewActive) mainHandler.postDelayed(previewSync, 35L)
+        syncLandscapeInputPreview()
+        mainHandler.postDelayed({ syncLandscapeInputPreview() }, 35L)
     }
 
     private fun syncLandscapeInputPreview() {
         val view = keyboardView ?: return
-        if (!inputViewActive || voiceController.isListening) return
+        if (voiceController.isListening) return
         if (resources.configuration.orientation != Configuration.ORIENTATION_LANDSCAPE) return
-        if (editorProfile.suppressSuggestions) {
+        if (editorProfile.isSensitivePassword) {
             view.updateLiveInputPreview("", "", true)
             return
         }
+
+        if (editorProfile.isRemoteDesktopHost || editorProfile.isRawTypeNull) {
+            view.updateLiveInputPreview(localBefore.toString(), localAfter.toString(), false)
+            return
+        }
+
         val ic = currentInputConnection
-        view.updateLiveInputPreview(ic?.getTextBeforeCursor(80, 0)?.toString().orEmpty(),
-            ic?.getTextAfterCursor(20, 0)?.toString().orEmpty(), false)
+        val hostBefore = ic?.getTextBeforeCursor(80, 0)?.toString().orEmpty()
+        val hostAfter = ic?.getTextAfterCursor(20, 0)?.toString().orEmpty()
+        if (hostBefore.isNotEmpty() || hostAfter.isNotEmpty()) {
+            hostSupportsReadableText = true
+            view.updateLiveInputPreview(hostBefore, hostAfter, false)
+        } else if (hostSupportsReadableText) {
+            localBefore.setLength(0)
+            localAfter.setLength(0)
+            view.updateLiveInputPreview("", "", false)
+        } else {
+            view.updateLiveInputPreview(localBefore.toString(), localAfter.toString(), false)
+        }
     }
 
     private fun switchToNextKeyboard() {
@@ -482,15 +493,11 @@ class WizardsKeyboardService : InputMethodService(), KeyboardViewListener {
         if (engine.emojiLayerActive) {
             return EmojiCatalog.buildEmojiLayout(engine.emojiCategoryIndex)
         }
-        val wideWizard = isLandscape || settings.densePortraitWizard
         val id = when {
-            snap.fn.isActive && activeMode == KeyboardMode.TERMINAL -> "terminal_fn"
-            snap.fn.isActive && wideWizard -> "wizard_fn"
-            snap.fn.isActive -> "wizard_portrait_fn"
+            snap.fn.isActive -> "wizard_fn"
             engine.symbolsLayerActive && activeMode != KeyboardMode.TERMINAL -> "everyday_symbols"
             activeMode == KeyboardMode.EVERYDAY -> "everyday_portrait"
-            activeMode == KeyboardMode.TERMINAL -> "terminal_portrait"
-            wideWizard -> "wizard_14u"
+            activeMode == KeyboardMode.TERMINAL -> "wizard_14u"
             else -> "wizard_portrait_adaptive"
         }
         return assetsRepo.layouts[id] ?: assetsRepo.layouts.values.first()

@@ -22,7 +22,7 @@ class SettingsStore(context: Context) {
         if (currentVersion < SCHEMA_VERSION) {
             // Upgrade from early dev builds so 5-row motion-preview layout & Pixel bottom lift apply automatically
             prefs.edit()
-                .putBoolean(KEY_DENSE_PORTRAIT, false)
+                .putBoolean(KEY_DENSE_PORTRAIT, true)
                 .putFloat(KEY_BOTTOM_CHIN, 28.0f)
                 .putInt(KEY_SCHEMA_VERSION, SCHEMA_VERSION)
                 .apply()
@@ -31,8 +31,8 @@ class SettingsStore(context: Context) {
 
     fun load(): WizardsSettings = WizardsSettings(
         defaultMode = KeyboardMode.fromString(prefs.getString(KEY_DEFAULT_MODE, KeyboardMode.WIZARD.name)),
-        densePortraitWizard = prefs.getBoolean(KEY_DENSE_PORTRAIT, false),
-        themeId = (prefs.getString(KEY_THEME_ID, "ethernetwizard") ?: "ethernetwizard").let { if (it == "arcane") "rgb" else it },
+        densePortraitWizard = prefs.getBoolean(KEY_DENSE_PORTRAIT, true),
+        themeId = prefs.getString(KEY_THEME_ID, "ethernetwizard") ?: "ethernetwizard",
         heightScalePortrait = prefs.getFloat(KEY_HEIGHT_PORTRAIT, 1.0f).coerceIn(0.8f, 1.35f),
         heightScaleLandscape = prefs.getFloat(KEY_HEIGHT_LANDSCAPE, 1.0f).coerceIn(0.8f, 1.35f),
         bottomChinDp = prefs.getFloat(KEY_BOTTOM_CHIN, 28.0f).coerceIn(0.0f, 64.0f),
@@ -48,8 +48,7 @@ class SettingsStore(context: Context) {
         hapticsEnabled = prefs.getBoolean(KEY_HAPTICS, true),
         reducedMotion = prefs.getBoolean(KEY_REDUCED_MOTION, false),
         batterySaverMode = prefs.getBoolean(KEY_BATTERY_SAVER, false),
-        everydaySuggestionsEnabled = prefs.getBoolean(KEY_SUGGESTIONS, true),
-        autocorrectEnabled = prefs.getBoolean("autocorrect", false)
+        everydaySuggestionsEnabled = prefs.getBoolean(KEY_SUGGESTIONS, true)
     )
 
     fun save(settings: WizardsSettings) {
@@ -73,7 +72,6 @@ class SettingsStore(context: Context) {
             .putBoolean(KEY_REDUCED_MOTION, settings.reducedMotion)
             .putBoolean(KEY_BATTERY_SAVER, settings.batterySaverMode)
             .putBoolean(KEY_SUGGESTIONS, settings.everydaySuggestionsEnabled)
-            .putBoolean("autocorrect", settings.autocorrectEnabled)
             .apply()
     }
 

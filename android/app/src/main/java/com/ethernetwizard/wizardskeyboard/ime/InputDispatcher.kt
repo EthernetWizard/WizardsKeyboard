@@ -231,7 +231,8 @@ class InputDispatcher {
         if (action.code == "KEY_ENTER" && !hasMod && !profile.isTerminalHost && !preferRawKeyEvents) {
             val editorAction = profile.imeActionId
             if (editorAction != EditorInfo.IME_ACTION_NONE &&
-                editorAction != EditorInfo.IME_ACTION_UNSPECIFIED
+                editorAction != EditorInfo.IME_ACTION_UNSPECIFIED &&
+                editorAction != EditorInfo.IME_ACTION_NEXT
             ) {
                 if (ic.performEditorAction(editorAction)) return
             }
@@ -248,6 +249,24 @@ class InputDispatcher {
             )
             sendChord(ic, steps)
         }
+    }
+
+    fun sendSingleStep(ic: InputConnection, step: KeyChordStep) {
+        val now = SystemClock.uptimeMillis()
+        val flags = KeyEvent.FLAG_SOFT_KEYBOARD or KeyEvent.FLAG_KEEP_TOUCH_MODE
+        val action = if (step.isDown) KeyEvent.ACTION_DOWN else KeyEvent.ACTION_UP
+        val event = KeyEvent(
+            now,
+            now,
+            action,
+            step.keyCode,
+            0,
+            step.metaState,
+            KeyCharacterMap.VIRTUAL_KEYBOARD,
+            0,
+            flags
+        )
+        ic.sendKeyEvent(event)
     }
 
     private fun sendChord(ic: InputConnection, steps: List<KeyChordStep>) {
