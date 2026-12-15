@@ -1,7 +1,7 @@
 package com.ethernetwizard.wizardskeyboard.ui
 
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.material3.TextButton
 import androidx.compose.ui.window.Dialog
@@ -304,55 +304,53 @@ private fun WizardsSinglePageApp(
         val activeThemeName = themes.firstOrNull { it.id == settings.themeId }?.name ?: "Wizard"
         var customizing by rememberSaveable { mutableStateOf(false) }
         var customTab by rememberSaveable { mutableIntStateOf(0) }
-        Button(
-            onClick = { focusManager.clearFocus(); keyboard?.hide(); customizing = true },
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(18.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF173322), contentColor = EwText),
-            border = BorderStroke(1.dp, Color(0xFF356448))
-        ) {
-            Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                    Text("Customize", fontSize = 20.sp, fontWeight = FontWeight.SemiBold, color = Color.White)
-                    Text("$activeThemeName · Colors, motion & sizing", fontSize = 12.sp, color = EwSubText)
+        Surface(modifier = Modifier.fillMaxWidth(), color = EwCard,
+            shape = RoundedCornerShape(10.dp), border = BorderStroke(1.dp, EwBorder)) {
+            Row(Modifier.fillMaxWidth().clickable(role = Role.Button) {
+                focusManager.clearFocus(); keyboard?.hide(); customizing = true
+            }.padding(horizontal = 14.dp, vertical = 13.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text("▸", color = EwGreen, fontFamily = FontFamily.Monospace, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                    Text("CUSTOMIZE", color = EwGreen, fontFamily = FontFamily.Monospace, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 }
-                Text("›", fontSize = 30.sp, color = EwGreen)
+                Text(activeThemeName, color = EwSubText, fontFamily = FontFamily.Monospace, fontSize = 10.5.sp)
             }
         }
         if (customizing) {
             Dialog(onDismissRequest = { customizing = false },
-                properties = DialogProperties(usePlatformDefaultWidth = false)) {
-                Surface(modifier = Modifier.fillMaxSize().padding(12.dp),
+                properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+                Surface(modifier = Modifier.fillMaxSize()
+                    .windowInsetsPadding(WindowInsets.safeDrawing.union(WindowInsets.ime)).padding(12.dp),
                     color = EwBackplate, shape = RoundedCornerShape(24.dp), border = BorderStroke(1.dp, EwBorder)) {
                     Column(Modifier.fillMaxSize()) {
-                        Row(Modifier.fillMaxWidth().padding(start = 22.dp, end = 12.dp, top = 16.dp, bottom = 12.dp),
+                        Row(Modifier.fillMaxWidth().padding(start = 22.dp, end = 12.dp, top = 4.dp, bottom = 0.dp),
                             verticalAlignment = Alignment.CenterVertically) {
-                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                Text("Make it yours", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.SemiBold)
-                                Text("Customize your keyboard", color = EwSubText, fontSize = 12.sp)
-                            }
+                            Text("Customize", modifier = Modifier.weight(1f), color = EwText, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
                             TextButton(onClick = { customizing = false }) { Text("Done", color = EwGreen) }
                         }
                         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
                             horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            listOf("Themes", "Color", "Motion", "Sizing").forEachIndexed { index, label ->
+                            listOf("Themes & color", "Motion", "Sizing").forEachIndexed { index, label ->
                                 val selected = customTab == index
                                 Box(Modifier.clip(RoundedCornerShape(24.dp))
                                     .background(if (selected) EwGreen else EwCard)
                                     .selectable(selected = selected, role = Role.Tab, onClick = { customTab = index })
-                                    .padding(horizontal = 20.dp, vertical = 14.dp)) {
+                                    .padding(horizontal = 16.dp, vertical = 12.dp)) {
                                     Text(label, color = if (selected) Color.Black else EwSubText,
                                         fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                                 }
                             }
                         }
-                        Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())
-                            .padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                        val sectionScroll = remember(customTab) { androidx.compose.foundation.ScrollState(0) }
+                        Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(sectionScroll)
+                            .padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             androidx.compose.runtime.key(customTab) {
                             when (customTab) {
                             0 -> {
         CustomizeSection(
-            title = "Themes & effects",
+            title = "Themes & color",
             badge = activeThemeName.uppercase()
         ) {
             Row(
@@ -409,11 +407,8 @@ private fun WizardsSinglePageApp(
                     }
                 }
             }
-        }
-
-                            }
-                            1 -> {
-        CustomizeSection(title = "Custom color", badge = settings.customAccentHex.ifEmpty { "PRESET" }) {
+            HorizontalDivider(color = EwBorder)
+            Text("Custom accent & glow", color = EwText, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
             var hex by remember(settings.customAccentHex) { mutableStateOf(settings.customAccentHex) }
             val valid = hex.matches(Regex("#[0-9A-Fa-f]{6}"))
             Text("Choose an accent and glow color. Enter #RRGGBB or tap a swatch.", color = EwSubText, fontSize = 12.sp)
@@ -438,7 +433,7 @@ private fun WizardsSinglePageApp(
         }
 
                             }
-                            2 -> {
+                            1 -> {
         CustomizeSection(
             title = "Illumination & motion",
             badge = if (settings.effectiveAnimationsEnabled) "ON" else "OFF"
@@ -475,29 +470,53 @@ private fun WizardsSinglePageApp(
                 }
             }
             Spacer(Modifier.height(6.dp))
-            SettingToggleRow("Enable Animations (Master)", settings.animationsMasterEnabled) { v ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(Modifier.weight(1f)) {
+            SettingToggleRow("Animations", settings.animationsMasterEnabled) { v ->
                 updateSettings { it.copy(animationsMasterEnabled = v) }
             }
-            SettingToggleRow("Arcane Glow (Keypress)", settings.arcaneGlowEnabled) { v ->
+                }
+                Column(Modifier.weight(1f)) {
+            SettingToggleRow("Key glow", settings.arcaneGlowEnabled) { v ->
                 updateSettings { it.copy(arcaneGlowEnabled = v) }
             }
-            SettingToggleRow("Spell Pulse (Full-Keyboard Ripple)", settings.spellPulseEnabled) { v ->
+                }
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(Modifier.weight(1f)) {
+            SettingToggleRow("Ripple", settings.spellPulseEnabled) { v ->
                 updateSettings { it.copy(spellPulseEnabled = v) }
             }
-            SettingToggleRow("Enchanted Border", settings.enchantedBorderEnabled) { v ->
+                }
+                Column(Modifier.weight(1f)) {
+            SettingToggleRow("Border", settings.enchantedBorderEnabled) { v ->
                 updateSettings { it.copy(enchantedBorderEnabled = v) }
             }
-            SettingToggleRow("Arcane Wake on Open", settings.arcaneWakeEnabled) { v ->
+                }
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(Modifier.weight(1f)) {
+            SettingToggleRow("Wake effect", settings.arcaneWakeEnabled) { v ->
                 updateSettings { it.copy(arcaneWakeEnabled = v) }
             }
-            SettingToggleRow("Keypress Haptics", settings.hapticsEnabled) { v ->
+                }
+                Column(Modifier.weight(1f)) {
+            SettingToggleRow("Haptics", settings.hapticsEnabled) { v ->
                 updateSettings { it.copy(hapticsEnabled = v) }
             }
-            SettingToggleRow("Reduced Motion", settings.reducedMotion) { v ->
+                }
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(Modifier.weight(1f)) {
+            SettingToggleRow("Reduce motion", settings.reducedMotion) { v ->
                 updateSettings { it.copy(reducedMotion = v) }
             }
-            SettingToggleRow("Battery-Saving Mode", settings.batterySaverMode) { v ->
+                }
+                Column(Modifier.weight(1f)) {
+            SettingToggleRow("Battery saver", settings.batterySaverMode) { v ->
                 updateSettings { it.copy(batterySaverMode = v) }
+            }
+                }
             }
             SettingSliderRow("Glow Intensity", settings.glowIntensity, 0.1f..1.0f, "${(settings.glowIntensity * 100).toInt()}%") { v ->
                 updateSettings { it.copy(glowIntensity = v) }
@@ -508,7 +527,7 @@ private fun WizardsSinglePageApp(
         }
 
                             }
-                            3 -> {
+                            2 -> {
         CustomizeSection(
             title = "Geometry & sizing",
             badge = "${(settings.heightScalePortrait * 100).toInt()}%"
@@ -545,7 +564,7 @@ private fun WizardsSinglePageApp(
             SettingSliderRow("Landscape Height", settings.heightScaleLandscape, 0.8f..1.35f, "${(settings.heightScaleLandscape * 100).toInt()}%") { v ->
                 updateSettings { it.copy(heightScaleLandscape = v) }
             }
-            SettingSliderRow("Bottom Screen Chin (Pixel Lift)", settings.bottomChinDp, 0f..64f, "${settings.bottomChinDp.toInt()} dp") { v ->
+            SettingSliderRow("Bottom clearance", settings.bottomChinDp, 0f..64f, "${settings.bottomChinDp.toInt()} dp") { v ->
                 updateSettings { it.copy(bottomChinDp = v) }
             }
             SettingSliderRow("Corner Radius", settings.cornerRadiusDp, 2f..14f, "${settings.cornerRadiusDp.toInt()} dp") { v ->
@@ -783,13 +802,13 @@ private fun WizardsHeroCard(compactForIme: Boolean = false, onTestBounds: (Rect)
 
 @Composable
 private fun CustomizeSection(title: String, badge: String? = null, content: @Composable () -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(title, color = EwText, fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Text(title, color = EwText, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
             if (!badge.isNullOrEmpty()) Text(badge, color = EwGreen, fontSize = 12.sp)
         }
         Surface(color = EwCard, shape = RoundedCornerShape(18.dp), border = BorderStroke(1.dp, EwBorder)) {
-            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 content()
             }
         }
@@ -999,7 +1018,7 @@ private fun SettingSliderRow(
     valueText: String,
     onValueChange: (Float) -> Unit
 ) {
-    Column(modifier = Modifier.padding(top = 8.dp)) {
+    Column(modifier = Modifier.padding(top = 2.dp)) {
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Text(label, color = EwText, fontSize = 13.sp)
             Text(valueText, color = EwGreen, fontFamily = FontFamily.Monospace, fontSize = 12.sp)
