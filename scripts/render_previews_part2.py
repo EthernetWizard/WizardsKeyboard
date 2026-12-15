@@ -611,65 +611,12 @@ def build_board_07_companion_app():
 
 
 def icon_svg(size=256):
-    """Precision-engineered EthernetWizard Wizards Keyboard app icon (SVG)."""
-    return f"""
-    <svg width="{size}" height="{size}" viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg">
-      <defs>
-        <linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stop-color="#141916"/>
-          <stop offset="55%" stop-color="#0a0c0b"/>
-          <stop offset="100%" stop-color="#050706"/>
-        </linearGradient>
-        <linearGradient id="borderGlow" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stop-color="#00ff41"/>
-          <stop offset="50%" stop-color="#00ffff"/>
-          <stop offset="100%" stop-color="#00cc36"/>
-        </linearGradient>
-        <linearGradient id="keyCap" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="#282d2a"/>
-          <stop offset="100%" stop-color="#171b19"/>
-        </linearGradient>
-        <filter id="neon" x="-30%" y="-30%" width="160%" height="160%">
-          <feGaussianBlur stdDeviation="8" result="blur"/>
-          <feMerge>
-            <feMergeNode in="blur"/>
-            <feMergeNode in="SourceGraphic"/>
-          </feMerge>
-        </filter>
-        <radialGradient id="ambient" cx="50%" cy="46%" r="48%">
-          <stop offset="0%" stop-color="#00ff41" stop-opacity="0.22"/>
-          <stop offset="100%" stop-color="#00ff41" stop-opacity="0"/>
-        </radialGradient>
-      </defs>
-      <!-- Base Plate -->
-      <rect width="512" height="512" fill="url(#bgGrad)"/>
-      <rect width="512" height="512" fill="url(#ambient)"/>
-      <!-- Subtle circuit traces -->
-      <g stroke="#00ff41" stroke-opacity="0.16" stroke-width="3" fill="none" stroke-linecap="round">
-        <path d="M 64 136 L 116 136 L 136 156"/>
-        <path d="M 448 136 L 396 136 L 376 156"/>
-        <path d="M 64 376 L 116 376 L 136 356"/>
-        <path d="M 448 376 L 396 376 L 376 356"/>
-        <circle cx="64" cy="136" r="5" fill="#00ff41" fill-opacity="0.35"/>
-        <circle cx="448" cy="136" r="5" fill="#00ffff" fill-opacity="0.35"/>
-        <circle cx="64" cy="376" r="5" fill="#00ff41" fill-opacity="0.35"/>
-        <circle cx="448" cy="376" r="5" fill="#00ff41" fill-opacity="0.35"/>
-      </g>
-      <!-- Outer Keycap Bezel -->
-      <rect x="92" y="92" width="328" height="328" rx="60" fill="#101311" stroke="url(#borderGlow)" stroke-width="7" filter="url(#neon)"/>
-      <!-- Sculpted Keycap Top Dish -->
-      <rect x="116" y="112" width="280" height="272" rx="44" fill="url(#keyCap)" stroke="#39443d" stroke-width="2.5"/>
-      <!-- Precision Terminal/W Glyph -->
-      <g filter="url(#neon)">
-        <!-- Geometric W / Signal Wave -->
-        <path d="M 164 188 L 200 302 L 256 218 L 312 302 L 348 188"
-              fill="none" stroke="url(#borderGlow)" stroke-width="22"
-              stroke-linecap="round" stroke-linejoin="round"/>
-      </g>
-      <!-- Active modifier indicator bar -->
-      <rect x="206" y="340" width="100" height="10" rx="5" fill="#00ff41" filter="url(#neon)"/>
-    </svg>
-    """
+    """Use the same transparent wizard artwork as the launcher."""
+    import base64
+    from pathlib import Path
+    source = Path(__file__).resolve().parent.parent / "assets/branding/wizard-icon.png"
+    data = base64.b64encode(source.read_bytes()).decode()
+    return f'<img width="{size}" height="{size}" style="object-fit:contain;padding:12%;box-sizing:border-box" src="data:image/png;base64,{data}" />'
 
 
 def build_board_08_app_icon():
@@ -683,8 +630,8 @@ def build_board_08_app_icon():
       <div class="header">
         <div>
           <div class="brand-eyebrow">EthernetWizard · Phase 1 Visual Review · Board 08</div>
-          <div class="title">Application Icon — Precision Keycap Mark</div>
-          <div class="subtitle">A sculpted dark-graphite keycap with an illuminated geometric W / circuit glyph and active modifier bar. Zero fantasy clichés.</div>
+          <div class="title">Application Icon — Wizard</div>
+          <div class="subtitle">Ice-blue wizard artwork with a transparent silhouette, shown at launcher sizes.</div>
         </div>
         <div class="meta-pill">Master Asset: <strong>1024×1024 PNG</strong> · Adaptive Ready</div>
       </div>
@@ -745,9 +692,9 @@ def build_board_08_app_icon():
           <div class="card">
             <h3>Icon Design Notes</h3>
             <ul>
-              <li>Safe-zone centered geometric mark survives circle, squircle, teardrop, and rounded-square masks without clipping.</li>
-              <li>High contrast silhouette stays recognizable down to 24 dp notification and settings badges.</li>
-              <li>Pairs directly with the EthernetWizard phosphor-green wordmark and dark graphite surfaces.</li>
+              <li>Padded wizard artwork keeps the hat and beard inside launcher masks.</li>
+              <li>Simplified hat-and-face artwork is used for compact app icons.</li>
+              <li>Transparent PNG artwork works on light and dark surfaces.</li>
             </ul>
           </div>
         </div>
