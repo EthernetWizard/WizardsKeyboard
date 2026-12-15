@@ -39,6 +39,7 @@ interface KeyboardViewListener {
     fun onKeyDown(pointerId: Int, key: KeySpec)
     fun onKeyLongPress(pointerId: Int, key: KeySpec)
     fun onKeyUp(pointerId: Int, key: KeySpec)
+    fun onPointersCancelled()
     fun onKeyRepeat(key: KeySpec)
     fun onModeSwipe(direction: Int)
     fun onBackspaceSwipeDelete()
@@ -116,6 +117,7 @@ class KeyboardCanvasView(context: Context) : View(context) {
 
     // Pointer tracking
     private val activePointers = mutableMapOf<Int, ComputedKey>()
+    private val pointerLayoutIds = mutableMapOf<Int, String?>()
     private val pointerStartX = mutableMapOf<Int, Float>()
     private val swipeConsumedPointers = mutableSetOf<Int>()
     private val longPressRunnables = mutableMapOf<Int, Runnable>()
@@ -290,6 +292,9 @@ class KeyboardCanvasView(context: Context) : View(context) {
         spaceBannerText = null
         voiceListening = false
         activePointers.clear()
+        pointerLayoutIds.clear()
+        pointerStartX.clear()
+        swipeConsumedPointers.clear()
         keyGlowStartMs.clear()
         activePulses.clear()
         previewBeforeCursor = ""
@@ -463,6 +468,11 @@ class KeyboardCanvasView(context: Context) : View(context) {
 
         // 5. Render each keycap
         for (ck in computedKeys) {
+            // Spatial rainbow stays visible without scheduling idle animation frames.
+            val c = if (theme.id == "rgb") {
+                val rainbow = Color.HSVToColor(floatArrayOf(ck.cx / width.coerceAtLeast(1) * 300f, 0.8f, 1f))
+                theme.colors.copy(accent = rainbow, glow = rainbow, borderQuiet = blendColors(theme.colors.backplate, rainbow, 0.55f))
+            } else theme.colors
             val spec = ck.spec
             val isPressed = activePointers.values.any { it.spec.id == spec.id }
             val modKey = if (spec.kind == KeyKind.MODIFIER) ModifierKey.fromCode(spec.code) else null
@@ -893,6 +903,7 @@ class KeyboardCanvasView(context: Context) : View(context) {
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN, MotionEvent.ACTION_POINTER_DOWN -> {
                 val hit = findKeyAt(x, y) ?: return true
+                pointerLayoutIds[pointerId] = layoutSpec?.id
                 activePointers[pointerId] = hit
                 pointerStartX[pointerId] = x
                 swipeConsumedPointers.remove(pointerId)
@@ -938,6 +949,9 @@ class KeyboardCanvasView(context: Context) : View(context) {
                         continue
                     }
 
+                    // A held modifier can be released while the second finger is still down.
+                    // Preserve the function key selected under that finger across the page swap.
+                    if (pointerLayoutIds[pid] != layoutSpec?.id) continue
                     val current = findKeyAt(curX, event.getY(i))
                     if (current != null && current.spec.id != prev.spec.id && prev.spec.kind != KeyKind.MODIFIER) {
                         cancelTimersFor(pid)
@@ -951,6 +965,7 @@ class KeyboardCanvasView(context: Context) : View(context) {
 
             MotionEvent.ACTION_UP, MotionEvent.ACTION_POINTER_UP -> {
                 cancelTimersFor(pointerId)
+                pointerLayoutIds.remove(pointerId)
                 pointerStartX.remove(pointerId)
                 val wasSwipe = swipeConsumedPointers.remove(pointerId)
                 val key = activePointers.remove(pointerId)
@@ -964,8 +979,10 @@ class KeyboardCanvasView(context: Context) : View(context) {
             MotionEvent.ACTION_CANCEL -> {
                 cancelAllTimers()
                 activePointers.clear()
+                pointerLayoutIds.clear()
                 pointerStartX.clear()
                 swipeConsumedPointers.clear()
+                listener?.onPointersCancelled()
                 invalidate()
                 return true
             }

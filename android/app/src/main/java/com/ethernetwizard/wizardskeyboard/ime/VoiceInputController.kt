@@ -53,7 +53,7 @@ class VoiceInputController(
 
     private fun start() {
         cancel()
-        val sr = buildRecognizer()
+        val sr = try { buildRecognizer() } catch (_: RuntimeException) { null }
         if (sr == null) {
             onError("No offline speech recognizer available")
             return
@@ -64,12 +64,13 @@ class VoiceInputController(
 
         sr.setRecognitionListener(object : RecognitionListener {
             override fun onReadyForSpeech(params: Bundle?) {
+                if (recognizer !== sr || resultDelivered) return
                 isListening = true
                 onListeningChanged(true)
             }
 
             override fun onPartialResults(partialResults: Bundle?) {
-                if (resultDelivered) return
+                if (recognizer !== sr || resultDelivered) return
                 val text = partialResults
                     ?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
                     ?.firstOrNull()
@@ -80,7 +81,7 @@ class VoiceInputController(
             }
 
             override fun onResults(results: Bundle?) {
-                if (resultDelivered) return
+                if (recognizer !== sr || resultDelivered) return
                 resultDelivered = true
                 val spoken = results
                     ?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
@@ -92,7 +93,7 @@ class VoiceInputController(
             }
 
             override fun onError(error: Int) {
-                if (resultDelivered) return
+                if (recognizer !== sr || resultDelivered) return
                 val fallback = lastPartialText.trim()
                 cleanup()
                 if (fallback.isNotEmpty() &&
@@ -140,9 +141,6 @@ class VoiceInputController(
             SpeechRecognizer.isOnDeviceRecognitionAvailable(context)
         ) {
             return SpeechRecognizer.createOnDeviceSpeechRecognizer(context)
-        }
-        if (SpeechRecognizer.isRecognitionAvailable(context)) {
-            return SpeechRecognizer.createSpeechRecognizer(context)
         }
         return null
     }

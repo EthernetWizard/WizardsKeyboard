@@ -66,7 +66,7 @@ def build_wizard_portrait_adaptive():
                 fn("tab", "Tab", "KEY_TAB", width=1.0, a11y="Tab"),
                 mod("ctrl", "Ctrl", "MOD_CTRL", width=1.05, a11y="Control"),
                 mod("alt", "Alt", "MOD_ALT", width=0.95, a11y="Alt"),
-                mod("fn", "Fn", "MOD_FN", width=0.95, a11y="Function layer"),
+                fn("sym", "?123", "LAYER_SYMBOLS", kind="MODE_SWITCH", width=0.95, a11y="Symbols"),
                 nav("left", "◀", "KEY_LEFT", width=0.85, a11y="Left arrow"),
                 nav("up", "▲", "KEY_UP", width=0.85, a11y="Up arrow"),
                 nav("down", "▼", "KEY_DOWN", width=0.85, a11y="Down arrow"),
@@ -99,7 +99,7 @@ def build_wizard_portrait_adaptive():
                 fn("bksp", "⌫", "KEY_BACKSPACE", width=1.5, repeatable=True, a11y="Backspace"),
             ]},
             {"keys": [
-                fn("sym", "?123", "LAYER_SYMBOLS", kind="MODE_SWITCH", width=1.5, a11y="Symbols"),
+                mod("fn", "Fn", "MOD_FN", width=1.5, a11y="Function layer"),
                 ch("comma", ",", "<", "<", width=1.0, a11y="Comma"),
                 mod("super", "Super", "MOD_SUPER", width=1.0, a11y="Super"),
                 fn("space", "Space", "KEY_SPACE", width=4.0, repeatable=True, a11y="Space"),
@@ -134,7 +134,7 @@ def build_wizard_14u():
                 ch("bslash", "\\", "|", "|", width=0.95),
             ]},
             {"keys": [
-                mod("caps", "Caps", "MOD_CAPS", width=1.35, a11y="Caps Lock"),
+                mod("ctrl", "Ctrl", "MOD_CTRL", width=1.35, a11y="Control"),
                 ch("a", "a", "A"), ch("s", "s", "S"), ch("d", "d", "D"), ch("f", "f", "F"),
                 ch("g", "g", "G"), ch("h", "h", "H"), ch("j", "j", "J"), ch("k", "k", "K"),
                 ch("l", "l", "L"), ch("semi", ";", ":", ":"), ch("apos", "'", "\"", "\""),
@@ -149,7 +149,7 @@ def build_wizard_14u():
                 mod("rshift", "Shift", "MOD_SHIFT", width=1.5, a11y="Right Shift"),
             ]},
             {"keys": [
-                mod("ctrl", "Ctrl", "MOD_CTRL", width=1.3, a11y="Control"),
+                fn("esc", "Esc", "KEY_ESC", width=1.3, a11y="Escape"),
                 mod("super", "Super", "MOD_SUPER", width=1.2, a11y="Super"),
                 mod("alt", "Alt", "MOD_ALT", width=1.2, a11y="Alt"),
                 fn("space", "Space", "KEY_SPACE", width=5.2, repeatable=True, a11y="Space"),
@@ -163,12 +163,12 @@ def build_wizard_14u():
     }
 
 
-def build_wizard_fn():
-    return {
-        "id": "wizard_fn",
+def build_fn_layer(base, layer_id):
+    layer = {
+        "id": layer_id,
         "name": "Wizard Fn Layer (F1-F12, Nav, Numpad)",
-        "mode": "WIZARD",
-        "dense": True,
+        "mode": base["mode"],
+        "dense": base["dense"],
         "rows": [
             {"keys": [
                 fn("f1", "F1", "KEY_F1", kind="FUNCTION"), fn("f2", "F2", "KEY_F2", kind="FUNCTION"),
@@ -203,20 +203,31 @@ def build_wizard_fn():
                 fn("enter", "↵", "KEY_ENTER", a11y="Enter"),
             ]},
             {"keys": [
-                mod("ctrl", "Ctrl", "MOD_CTRL", width=1.2, a11y="Control"),
-                mod("super", "Super", "MOD_SUPER", width=1.1, a11y="Super"),
-                mod("alt", "Alt", "MOD_ALT", width=1.0, a11y="Alt"),
-                mod("shift", "Shift", "MOD_SHIFT", width=1.15, a11y="Shift"),
-                fn("space", "Space", "KEY_SPACE", width=3.0, repeatable=True, a11y="Space"),
-                mod("fn", "Fn", "MOD_FN", width=1.0, a11y="Function layer"),
-                fn("prtsc", "PrtSc", "KEY_PRTSC", kind="FUNCTION", width=1.25, a11y="Print Screen"),
-                nav("left", "◀", "KEY_LEFT", a11y="Left arrow"),
-                nav("down", "▼", "KEY_DOWN", a11y="Down arrow"),
-                nav("right", "▶", "KEY_RIGHT", a11y="Right arrow"),
-                ch("np0", "0", width=1.0), ch("npdot", ".", width=0.9),
+                mod("ctrl", "Ctrl", "MOD_CTRL", a11y="Control"),
+                mod("shift", "Shift", "MOD_SHIFT"),
+                mod("alt", "Alt", "MOD_ALT"),
+                fn("prtsc", "PrtSc", "KEY_PRTSC", kind="FUNCTION", a11y="Print Screen"),
+                ch("np0", "0"), ch("npdot", "."),
             ]},
         ],
     }
+    # Keep the function page at exactly the same height and reuse the key row
+    # under the user's thumb, including its siblings' hit-target widths.
+    if base["rows"][0].get("compact"):
+        layer["rows"].insert(0, base["rows"][0])
+    layer["rows"].append(base["rows"][-1])
+    # A duplicate action can occur in both a pinned row and the function pad.
+    # Each rendered key needs its own stable ID for touch and accessibility.
+    pinned_ids = {key["id"] for row in (base["rows"][0], base["rows"][-1])
+                  if row is base["rows"][-1] or row.get("compact")
+                  for key in row["keys"]}
+    for row in layer["rows"]:
+        if row is base["rows"][-1] or row is base["rows"][0]:
+            continue
+        for key in row["keys"]:
+            if key["id"] in pinned_ids:
+                key["id"] = "pad_" + key["id"]
+    return layer
 
 
 def build_everyday_portrait():
@@ -354,7 +365,9 @@ def main():
     layouts = [
         build_wizard_portrait_adaptive(),
         build_wizard_14u(),
-        build_wizard_fn(),
+        build_fn_layer(build_wizard_14u(), "wizard_fn"),
+        build_fn_layer(build_wizard_portrait_adaptive(), "wizard_portrait_fn"),
+        build_fn_layer(build_terminal_portrait(), "terminal_fn"),
         build_everyday_portrait(),
         build_everyday_symbols(),
         build_terminal_portrait(),

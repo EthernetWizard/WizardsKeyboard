@@ -1,0 +1,650 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 46;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		0EC5ACDF51DC9C3ACBAF9850 /* layouts.json in Resources */ = {isa = PBXBuildFile; fileRef = A89F9BD92A3087D94775EE01 /* layouts.json */; };
+		1525A33413104E4EC51F805F /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = C9B86706AC94DD37EE9A74F6 /* Foundation.framework */; };
+		158FC7CC27BA064625530A0B /* WizardsKeyboardExtension.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = 4CF023F09F35977428BB6730 /* WizardsKeyboardExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		1DE191A7E690913045689ECB /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = C9B86706AC94DD37EE9A74F6 /* Foundation.framework */; };
+		3EF94FE2B2FDE2AAB8838BBD /* SettingsStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = D235AD906EB251102BA56110 /* SettingsStore.swift */; };
+		53BED3B4BC5D875778A851D6 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 572DA57ECF46D5AEA211431C /* Assets.xcassets */; };
+		5FAA0B09AB2B04753986044E /* ConformanceSuiteTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0709DE07C9E2C397ED36E1FA /* ConformanceSuiteTests.swift */; };
+		7A2D1F2F74DE7BC863C6D2BE /* themes.json in Resources */ = {isa = PBXBuildFile; fileRef = CE21C0A8B6E32C6DE4F0C4C4 /* themes.json */; };
+		800E6270161E64A4181EAE9E /* WizardsKeyboardApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4903210447B276847AE76F9 /* WizardsKeyboardApp.swift */; };
+		A8999BB140CF63EB9268B156 /* conformance_suite.json in Resources */ = {isa = PBXBuildFile; fileRef = D36F55F53884E4B52C31D35F /* conformance_suite.json */; };
+		AD285223AAD47F88EE7AC19A /* tokens.json in Resources */ = {isa = PBXBuildFile; fileRef = 4999B17AC2BB09029B8F3F7C /* tokens.json */; };
+		ADA2F2499CA23A335A8F24DF /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = C9B86706AC94DD37EE9A74F6 /* Foundation.framework */; };
+		B74867BB5C1A9CD4539D30CF /* KeyboardEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 015C82FBC8AE803A0DCD442F /* KeyboardEngine.swift */; };
+		BAB5A8F0C2023E79344A9479 /* KeyboardEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 015C82FBC8AE803A0DCD442F /* KeyboardEngine.swift */; };
+		BCA9E80D716530B7E9E22222 /* layouts.json in Resources */ = {isa = PBXBuildFile; fileRef = A89F9BD92A3087D94775EE01 /* layouts.json */; };
+		C7A470B938373AD079E366C4 /* KeyboardViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C85385D80CD1DEA1D348716 /* KeyboardViewController.swift */; };
+		C90AA4C3FB3E726A407B49DC /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = 63B31948D078F2438B89BE85 /* Models.swift */; };
+		CA276A38AF91A9FB94E24357 /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = 63B31948D078F2438B89BE85 /* Models.swift */; };
+		DF8F3D5D554C8B61ED135998 /* tokens.json in Resources */ = {isa = PBXBuildFile; fileRef = 4999B17AC2BB09029B8F3F7C /* tokens.json */; };
+		ED67545CCE803159C106D183 /* themes.json in Resources */ = {isa = PBXBuildFile; fileRef = CE21C0A8B6E32C6DE4F0C4C4 /* themes.json */; };
+		FA0445AB4A460B65BE8399FC /* layouts.json in Resources */ = {isa = PBXBuildFile; fileRef = A89F9BD92A3087D94775EE01 /* layouts.json */; };
+		FA07557090D306EE8276DD7B /* SettingsStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = D235AD906EB251102BA56110 /* SettingsStore.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		BD43F00BD496CDB4717DD248 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = ECD817DB1475A67D42685A61 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 71671C70BE23BBC83FC6305B;
+			remoteInfo = WizardsKeyboardApp;
+		};
+		E202899CD27AD1BE957BED1C /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = ECD817DB1475A67D42685A61 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = D711329E501C5F4C261B26A8;
+			remoteInfo = WizardsKeyboardExtension;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		A40CEA516F3AB777ED9F90E5 /* Embed App Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				158FC7CC27BA064625530A0B /* WizardsKeyboardExtension.appex in Embed App Extensions */,
+			);
+			name = "Embed App Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		015C82FBC8AE803A0DCD442F /* KeyboardEngine.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = KeyboardEngine.swift; sourceTree = "<group>"; };
+		06DE0942BA522DD1BB3590C7 /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		0709DE07C9E2C397ED36E1FA /* ConformanceSuiteTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ConformanceSuiteTests.swift; sourceTree = "<group>"; };
+		1F5F5ABF56E3FCC8370F19DB /* WizardsKeyboardTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = WizardsKeyboardTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		4999B17AC2BB09029B8F3F7C /* tokens.json */ = {isa = PBXFileReference; includeInIndex = 1; name = tokens.json; path = "../shared/design-tokens/tokens.json"; sourceTree = "<group>"; };
+		4C85385D80CD1DEA1D348716 /* KeyboardViewController.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = KeyboardViewController.swift; sourceTree = "<group>"; };
+		4CF023F09F35977428BB6730 /* WizardsKeyboardExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = WizardsKeyboardExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		572DA57ECF46D5AEA211431C /* Assets.xcassets */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		63B31948D078F2438B89BE85 /* Models.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
+		7EA2F04F1C99A5642318F480 /* WizardsKeyboardExtension.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = WizardsKeyboardExtension.entitlements; sourceTree = "<group>"; };
+		A89F9BD92A3087D94775EE01 /* layouts.json */ = {isa = PBXFileReference; includeInIndex = 1; name = layouts.json; path = ../shared/layouts/layouts.json; sourceTree = "<group>"; };
+		AD18258C769136FD8552B3C6 /* WizardsKeyboardApp.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = WizardsKeyboardApp.entitlements; sourceTree = "<group>"; };
+		BCA64347CA79DC7F685E9862 /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		C9B86706AC94DD37EE9A74F6 /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
+		CE21C0A8B6E32C6DE4F0C4C4 /* themes.json */ = {isa = PBXFileReference; includeInIndex = 1; name = themes.json; path = ../shared/themes/themes.json; sourceTree = "<group>"; };
+		D235AD906EB251102BA56110 /* SettingsStore.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SettingsStore.swift; sourceTree = "<group>"; };
+		D36F55F53884E4B52C31D35F /* conformance_suite.json */ = {isa = PBXFileReference; includeInIndex = 1; name = conformance_suite.json; path = "../shared/test-fixtures/conformance_suite.json"; sourceTree = "<group>"; };
+		D4903210447B276847AE76F9 /* WizardsKeyboardApp.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WizardsKeyboardApp.swift; sourceTree = "<group>"; };
+		F01D717D2C053BA2F92C250D /* WizardsKeyboardApp.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = WizardsKeyboardApp.app; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		075947E286E108FE4D665F2C /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				ADA2F2499CA23A335A8F24DF /* Foundation.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		98816B1220BF4375DF23EDB1 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				1525A33413104E4EC51F805F /* Foundation.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		EE9CC1ACE4D50C711472BC7E /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				1DE191A7E690913045689ECB /* Foundation.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		018C1EC3FEC2BA9FA3CD2130 /* WizardsKeyboardExtension */ = {
+			isa = PBXGroup;
+			children = (
+				BCA64347CA79DC7F685E9862 /* Info.plist */,
+				4C85385D80CD1DEA1D348716 /* KeyboardViewController.swift */,
+				7EA2F04F1C99A5642318F480 /* WizardsKeyboardExtension.entitlements */,
+			);
+			name = WizardsKeyboardExtension;
+			path = WizardsKeyboardExtension;
+			sourceTree = "<group>";
+		};
+		261EC5D842AA31BD59A944F0 /* iOS */ = {
+			isa = PBXGroup;
+			children = (
+				C9B86706AC94DD37EE9A74F6 /* Foundation.framework */,
+			);
+			name = iOS;
+			sourceTree = "<group>";
+		};
+		2AE6E12CBA2E406567B4A619 /* WizardsKeyboardApp */ = {
+			isa = PBXGroup;
+			children = (
+				572DA57ECF46D5AEA211431C /* Assets.xcassets */,
+				06DE0942BA522DD1BB3590C7 /* Info.plist */,
+				AD18258C769136FD8552B3C6 /* WizardsKeyboardApp.entitlements */,
+				D4903210447B276847AE76F9 /* WizardsKeyboardApp.swift */,
+			);
+			name = WizardsKeyboardApp;
+			path = WizardsKeyboardApp;
+			sourceTree = "<group>";
+		};
+		4B88F35AE11D0137B7A27416 /* Shared */ = {
+			isa = PBXGroup;
+			children = (
+				015C82FBC8AE803A0DCD442F /* KeyboardEngine.swift */,
+				63B31948D078F2438B89BE85 /* Models.swift */,
+				D235AD906EB251102BA56110 /* SettingsStore.swift */,
+			);
+			name = Shared;
+			path = Shared;
+			sourceTree = "<group>";
+		};
+		5212A39344812D535B7742F0 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				F01D717D2C053BA2F92C250D /* WizardsKeyboardApp.app */,
+				4CF023F09F35977428BB6730 /* WizardsKeyboardExtension.appex */,
+				1F5F5ABF56E3FCC8370F19DB /* WizardsKeyboardTests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		938DCBBE992B352D6B73BA37 /* WizardsKeyboardTests */ = {
+			isa = PBXGroup;
+			children = (
+				0709DE07C9E2C397ED36E1FA /* ConformanceSuiteTests.swift */,
+			);
+			name = WizardsKeyboardTests;
+			path = WizardsKeyboardTests;
+			sourceTree = "<group>";
+		};
+		B8932E8C258D1898413032B8 /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+				261EC5D842AA31BD59A944F0 /* iOS */,
+			);
+			name = Frameworks;
+			sourceTree = "<group>";
+		};
+		DCF30DFC299B6F15CA96B982 /* Product resources */ = {
+			isa = PBXGroup;
+			children = (
+				4999B17AC2BB09029B8F3F7C /* tokens.json */,
+				A89F9BD92A3087D94775EE01 /* layouts.json */,
+				D36F55F53884E4B52C31D35F /* conformance_suite.json */,
+				CE21C0A8B6E32C6DE4F0C4C4 /* themes.json */,
+			);
+			name = "Product resources";
+			sourceTree = "<group>";
+		};
+		E749077145AD420CFB5A558B = {
+			isa = PBXGroup;
+			children = (
+				5212A39344812D535B7742F0 /* Products */,
+				B8932E8C258D1898413032B8 /* Frameworks */,
+				4B88F35AE11D0137B7A27416 /* Shared */,
+				DCF30DFC299B6F15CA96B982 /* Product resources */,
+				2AE6E12CBA2E406567B4A619 /* WizardsKeyboardApp */,
+				018C1EC3FEC2BA9FA3CD2130 /* WizardsKeyboardExtension */,
+				938DCBBE992B352D6B73BA37 /* WizardsKeyboardTests */,
+			);
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		71671C70BE23BBC83FC6305B /* WizardsKeyboardApp */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 0C1557A0A2F04E38603BE060 /* Build configuration list for PBXNativeTarget "WizardsKeyboardApp" */;
+			buildPhases = (
+				B333DBDBEACBA168962521DA /* Sources */,
+				98816B1220BF4375DF23EDB1 /* Frameworks */,
+				3FB342C9AA0F1F72F2761A9B /* Resources */,
+				A40CEA516F3AB777ED9F90E5 /* Embed App Extensions */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				0104AC473E67DA255407A4C1 /* PBXTargetDependency */,
+			);
+			name = WizardsKeyboardApp;
+			productName = WizardsKeyboardApp;
+			productReference = F01D717D2C053BA2F92C250D /* WizardsKeyboardApp.app */;
+			productType = "com.apple.product-type.application";
+		};
+		B0FAA0C1198AB1C72273262A /* WizardsKeyboardTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 86BA8567FFABCEA5C44D1F77 /* Build configuration list for PBXNativeTarget "WizardsKeyboardTests" */;
+			buildPhases = (
+				8F960A178FBFF7FB4F6A6F75 /* Sources */,
+				EE9CC1ACE4D50C711472BC7E /* Frameworks */,
+				8C6AFCFBF5DCB75DE1A91FA1 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				94EDA85BC57266BFF53D20E3 /* PBXTargetDependency */,
+			);
+			name = WizardsKeyboardTests;
+			productName = WizardsKeyboardTests;
+			productReference = 1F5F5ABF56E3FCC8370F19DB /* WizardsKeyboardTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		D711329E501C5F4C261B26A8 /* WizardsKeyboardExtension */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 7F8D72FE64D525EB25617855 /* Build configuration list for PBXNativeTarget "WizardsKeyboardExtension" */;
+			buildPhases = (
+				6677305BFC0165CE2A3BDC34 /* Sources */,
+				075947E286E108FE4D665F2C /* Frameworks */,
+				C9AAB785D83DCF1EACFB693C /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = WizardsKeyboardExtension;
+			productName = WizardsKeyboardExtension;
+			productReference = 4CF023F09F35977428BB6730 /* WizardsKeyboardExtension.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		ECD817DB1475A67D42685A61 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				LastSwiftUpdateCheck = 1600;
+				LastUpgradeCheck = 1600;
+			};
+			buildConfigurationList = 54B771F4BC4456CB4473AE9B /* Build configuration list for PBXProject "WizardsKeyboard" */;
+			compatibilityVersion = "Xcode 3.2";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = E749077145AD420CFB5A558B;
+			minimizedProjectReferenceProxies = 0;
+			preferredProjectObjectVersion = 100;
+			productRefGroup = 5212A39344812D535B7742F0 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				71671C70BE23BBC83FC6305B /* WizardsKeyboardApp */,
+				D711329E501C5F4C261B26A8 /* WizardsKeyboardExtension */,
+				B0FAA0C1198AB1C72273262A /* WizardsKeyboardTests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		3FB342C9AA0F1F72F2761A9B /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				AD285223AAD47F88EE7AC19A /* tokens.json in Resources */,
+				0EC5ACDF51DC9C3ACBAF9850 /* layouts.json in Resources */,
+				7A2D1F2F74DE7BC863C6D2BE /* themes.json in Resources */,
+				53BED3B4BC5D875778A851D6 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		8C6AFCFBF5DCB75DE1A91FA1 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				BCA9E80D716530B7E9E22222 /* layouts.json in Resources */,
+				A8999BB140CF63EB9268B156 /* conformance_suite.json in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C9AAB785D83DCF1EACFB693C /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				DF8F3D5D554C8B61ED135998 /* tokens.json in Resources */,
+				FA0445AB4A460B65BE8399FC /* layouts.json in Resources */,
+				ED67545CCE803159C106D183 /* themes.json in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		6677305BFC0165CE2A3BDC34 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				BAB5A8F0C2023E79344A9479 /* KeyboardEngine.swift in Sources */,
+				CA276A38AF91A9FB94E24357 /* Models.swift in Sources */,
+				3EF94FE2B2FDE2AAB8838BBD /* SettingsStore.swift in Sources */,
+				C7A470B938373AD079E366C4 /* KeyboardViewController.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		8F960A178FBFF7FB4F6A6F75 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				5FAA0B09AB2B04753986044E /* ConformanceSuiteTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B333DBDBEACBA168962521DA /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B74867BB5C1A9CD4539D30CF /* KeyboardEngine.swift in Sources */,
+				C90AA4C3FB3E726A407B49DC /* Models.swift in Sources */,
+				FA07557090D306EE8276DD7B /* SettingsStore.swift in Sources */,
+				800E6270161E64A4181EAE9E /* WizardsKeyboardApp.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		0104AC473E67DA255407A4C1 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = WizardsKeyboardExtension;
+			target = D711329E501C5F4C261B26A8 /* WizardsKeyboardExtension */;
+			targetProxy = E202899CD27AD1BE957BED1C /* PBXContainerItemProxy */;
+		};
+		94EDA85BC57266BFF53D20E3 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = WizardsKeyboardApp;
+			target = 71671C70BE23BBC83FC6305B /* WizardsKeyboardApp */;
+			targetProxy = BD43F00BD496CDB4717DD248 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		143E2084CF96599F221C84AC /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		1995D3783F25CE7772A0674F /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_ENTITLEMENTS = WizardsKeyboardApp/WizardsKeyboardApp.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 20;
+				INFOPLIST_FILE = WizardsKeyboardApp/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				MARKETING_VERSION = 0.4.4;
+				PRODUCT_BUNDLE_IDENTIFIER = com.ethernetwizard.wizardskeyboard;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		4874A2A0A262B07516C3F825 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_ENTITLEMENTS = WizardsKeyboardApp/WizardsKeyboardApp.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 20;
+				INFOPLIST_FILE = WizardsKeyboardApp/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				MARKETING_VERSION = 0.4.4;
+				PRODUCT_BUNDLE_IDENTIFIER = com.ethernetwizard.wizardskeyboard;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		4A9FA20CCD817C62EB5687DC /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"DEBUG=1",
+					"$(inherited)",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		7131CD99DDC0EE188F7906ED /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 20;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 0.4.4;
+				PRODUCT_BUNDLE_IDENTIFIER = com.ethernetwizard.wizardskeyboard.tests;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/WizardsKeyboardApp.app/WizardsKeyboardApp";
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		B697FDC2C696FEA698B4D275 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_ENTITLEMENTS = WizardsKeyboardExtension/WizardsKeyboardExtension.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 20;
+				INFOPLIST_FILE = WizardsKeyboardExtension/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 0.4.4;
+				PRODUCT_BUNDLE_IDENTIFIER = com.ethernetwizard.wizardskeyboard.keyboard;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		C020D30D44AD23F2E790FB3B /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 20;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 0.4.4;
+				PRODUCT_BUNDLE_IDENTIFIER = com.ethernetwizard.wizardskeyboard.tests;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/WizardsKeyboardApp.app/WizardsKeyboardApp";
+			};
+			name = Debug;
+		};
+		D45E5B5806A1B7C708A4E1F7 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_ENTITLEMENTS = WizardsKeyboardExtension/WizardsKeyboardExtension.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 20;
+				INFOPLIST_FILE = WizardsKeyboardExtension/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 0.4.4;
+				PRODUCT_BUNDLE_IDENTIFIER = com.ethernetwizard.wizardskeyboard.keyboard;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		0C1557A0A2F04E38603BE060 /* Build configuration list for PBXNativeTarget "WizardsKeyboardApp" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				4874A2A0A262B07516C3F825 /* Release */,
+				1995D3783F25CE7772A0674F /* Debug */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		54B771F4BC4456CB4473AE9B /* Build configuration list for PBXProject "WizardsKeyboard" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				4A9FA20CCD817C62EB5687DC /* Debug */,
+				143E2084CF96599F221C84AC /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		7F8D72FE64D525EB25617855 /* Build configuration list for PBXNativeTarget "WizardsKeyboardExtension" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B697FDC2C696FEA698B4D275 /* Release */,
+				D45E5B5806A1B7C708A4E1F7 /* Debug */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		86BA8567FFABCEA5C44D1F77 /* Build configuration list for PBXNativeTarget "WizardsKeyboardTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				7131CD99DDC0EE188F7906ED /* Release */,
+				C020D30D44AD23F2E790FB3B /* Debug */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = ECD817DB1475A67D42685A61 /* Project object */;
+}

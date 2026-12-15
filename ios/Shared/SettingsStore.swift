@@ -23,7 +23,9 @@ public final class SettingsStore {
               let decoded = try? JSONDecoder().decode(WizardsSettings.self, from: data) else {
             return WizardsSettings()
         }
-        return decoded
+        var migrated = decoded
+        if migrated.themeId == "arcane" { migrated.themeId = "rgb" }
+        return migrated
     }
 
     public func save(_ settings: WizardsSettings) {
