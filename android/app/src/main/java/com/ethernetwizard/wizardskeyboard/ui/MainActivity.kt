@@ -1,5 +1,21 @@
 package com.ethernetwizard.wizardskeyboard.ui
 
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.res.painterResource
+import com.ethernetwizard.wizardskeyboard.R
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -181,6 +197,11 @@ private fun WizardsSinglePageApp(
     onRequestMicPermission: () -> Unit
 ) {
     var settings by remember { mutableStateOf(settingsStore.load()) }
+    val focusManager = LocalFocusManager.current
+    val keyboard = LocalSoftwareKeyboardController.current
+    val testBounds = remember { mutableStateOf(Rect.Zero) }
+    val testFocused = remember { mutableStateOf(false) }
+
     val imeVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
 
     fun updateSettings(transform: (WizardsSettings) -> WizardsSettings) {
@@ -189,13 +210,22 @@ private fun WizardsSinglePageApp(
         settingsStore.save(next)
     }
 
+    Box(Modifier.fillMaxSize().background(EwBackplate).pointerInput(Unit) {
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+            if (testFocused.value && !testBounds.value.contains(down.position)) {
+                focusManager.clearFocus()
+            }
+        }
+    }) {
+    Image(painterResource(R.drawable.wizard_background), contentDescription = null,
+        modifier = Modifier.fillMaxSize(), alpha = 0.16f)
     // Root fits cleanly between status bar and (IME union NavigationBars).
     // Keeping WizardsHeroCard (with its live test OutlinedTextField) OUTSIDE the verticalScroll Column
     // ensures expanding dropdowns or dragging keyboard-height sliders NEVER snaps or locks scroll.
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(EwBackplate)
             .windowInsetsPadding(WindowInsets.statusBars)
             .windowInsetsPadding(WindowInsets.ime.union(WindowInsets.navigationBars))
     ) {
@@ -208,7 +238,7 @@ private fun WizardsSinglePageApp(
                 bottom = 8.dp
             )
         ) {
-            WizardsHeroCard(compactForIme = imeVisible)
+            WizardsHeroCard(compactForIme = imeVisible, onTestBounds = { testBounds.value = it }, onTestFocus = { testFocused.value = it })
         }
 
         // 2. Priority-Ordered Collapsible Dropdowns (full unobstructed scroll above open keyboard)
@@ -263,7 +293,7 @@ private fun WizardsSinglePageApp(
             )
         }
 
-        val activeThemeName = themes.firstOrNull { it.id == settings.themeId }?.name ?: "EthernetWizard"
+        val activeThemeName = themes.firstOrNull { it.id == settings.themeId }?.name ?: "Wizard"
         CollapsibleDropdownCard(
             title = "THEMES & EFFECTS",
             badge = activeThemeName.uppercase()
@@ -280,6 +310,7 @@ private fun WizardsSinglePageApp(
                         updateSettings {
                             it.copy(
                                 themeId = defaults.themeId,
+                                customAccentHex = "",
                                 animationsMasterEnabled = defaults.animationsMasterEnabled,
                                 arcaneGlowEnabled = defaults.arcaneGlowEnabled,
                                 spellPulseEnabled = defaults.spellPulseEnabled,
@@ -310,7 +341,7 @@ private fun WizardsSinglePageApp(
                             .clip(RoundedCornerShape(8.dp))
                             .background(if (selected) Color(0xFF14281A) else Color(0xFF181B19))
                             .border(1.dp, if (selected) EwGreen else EwBorder, RoundedCornerShape(8.dp))
-                            .clickable { updateSettings { it.copy(themeId = theme.id) } }
+                            .clickable { updateSettings { it.copy(themeId = theme.id, customAccentHex = "") } }
                             .padding(horizontal = 12.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -330,6 +361,29 @@ private fun WizardsSinglePageApp(
                         }
                     }
                 }
+            }
+        }
+
+        CollapsibleDropdownCard(title = "CUSTOM COLOR", badge = settings.customAccentHex.ifEmpty { "PRESET" }) {
+            var hex by remember(settings.customAccentHex) { mutableStateOf(settings.customAccentHex) }
+            val valid = hex.matches(Regex("#[0-9A-Fa-f]{6}"))
+            Text("Choose an accent and glow color. Enter #RRGGBB or tap a swatch.", color = EwSubText, fontSize = 12.sp)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf("#00FF41", "#00E5FF", "#A855F7", "#FF6B2B", "#FFFFFF").forEach { value ->
+                    Box(Modifier.size(40.dp).background(Color(android.graphics.Color.parseColor(value)), CircleShape)
+                        .clickable { hex = value })
+                }
+            }
+            OutlinedTextField(value = hex, onValueChange = { hex = it.take(7).uppercase() },
+                label = { Text("Hex color") }, singleLine = true,
+                isError = hex.isNotEmpty() && !valid,
+                supportingText = { Text("Example: #00FF41") })
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(enabled = valid, onClick = {
+                    updateSettings { it.copy(customAccentHex = hex) }
+                    focusManager.clearFocus(); keyboard?.hide()
+                }) { Text("Apply color") }
+                Button(onClick = { updateSettings { it.copy(customAccentHex = "") } }) { Text("Use preset") }
             }
         }
 
@@ -453,10 +507,13 @@ private fun WizardsSinglePageApp(
         Spacer(Modifier.height(24.dp))
         }
     }
+    }
 }
 
 @Composable
-private fun WizardsHeroCard(compactForIme: Boolean = false) {
+private fun WizardsHeroCard(compactForIme: Boolean = false, onTestBounds: (Rect) -> Unit = {}, onTestFocus: (Boolean) -> Unit = {}) {
+    val focusManager = LocalFocusManager.current
+    val keyboard = LocalSoftwareKeyboardController.current
     val context = LocalContext.current
     var sandboxText by remember { mutableStateOf("") }
     var checking by remember { mutableStateOf(false) }
@@ -644,8 +701,10 @@ private fun WizardsHeroCard(compactForIme: Boolean = false) {
         OutlinedTextField(
             value = sandboxText,
             onValueChange = { sandboxText = it },
-            modifier = Modifier.fillMaxWidth(),
-            singleLine = compactForIme,
+            modifier = Modifier.fillMaxWidth().onFocusChanged { onTestFocus(it.isFocused) }.onGloballyPositioned { onTestBounds(it.boundsInRoot()) },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+            keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus(); keyboard?.hide() }),
             placeholder = { Text("Tap here to test Wizards Keyboard live...", color = EwSubText, fontSize = 13.sp) },
             colors = OutlinedTextFieldDefaults.colors(
                 focusedBorderColor = EwGreen,

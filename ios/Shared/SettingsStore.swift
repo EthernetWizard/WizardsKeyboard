@@ -24,7 +24,7 @@ public final class SettingsStore {
             return WizardsSettings()
         }
         var migrated = decoded
-        if migrated.themeId == "arcane" || migrated.themeId == "rgb" { migrated.themeId = "ethernetwizard" }
+        if !["ethernetwizard", "overclock", "ghost", "classic_terminal"].contains(migrated.themeId) { migrated.themeId = "ethernetwizard" }
         return migrated
     }
 

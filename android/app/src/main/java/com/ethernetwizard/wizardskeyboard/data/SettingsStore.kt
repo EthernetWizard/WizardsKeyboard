@@ -32,7 +32,8 @@ class SettingsStore(context: Context) {
     fun load(): WizardsSettings = WizardsSettings(
         defaultMode = KeyboardMode.fromString(prefs.getString(KEY_DEFAULT_MODE, KeyboardMode.WIZARD.name)),
         densePortraitWizard = prefs.getBoolean(KEY_DENSE_PORTRAIT, true),
-        themeId = (prefs.getString(KEY_THEME_ID, "ethernetwizard") ?: "ethernetwizard").let { if (it == "arcane" || it == "rgb") "ethernetwizard" else it },
+        customAccentHex = prefs.getString("custom_accent_hex", "")?.takeIf { it.matches(Regex("#[0-9A-Fa-f]{6}")) } ?: "",
+        themeId = (prefs.getString(KEY_THEME_ID, "ethernetwizard") ?: "ethernetwizard").let { if (it !in setOf("ethernetwizard", "overclock", "ghost", "classic_terminal")) "ethernetwizard" else it },
         heightScalePortrait = prefs.getFloat(KEY_HEIGHT_PORTRAIT, 1.0f).coerceIn(0.8f, 1.35f),
         heightScaleLandscape = prefs.getFloat(KEY_HEIGHT_LANDSCAPE, 1.0f).coerceIn(0.8f, 1.35f),
         bottomChinDp = prefs.getFloat(KEY_BOTTOM_CHIN, 28.0f).coerceIn(0.0f, 64.0f),
@@ -56,6 +57,7 @@ class SettingsStore(context: Context) {
             .putString(KEY_DEFAULT_MODE, settings.defaultMode.name)
             .putBoolean(KEY_DENSE_PORTRAIT, settings.densePortraitWizard)
             .putString(KEY_THEME_ID, settings.themeId)
+            .putString("custom_accent_hex", settings.customAccentHex)
             .putFloat(KEY_HEIGHT_PORTRAIT, settings.heightScalePortrait.coerceIn(0.8f, 1.35f))
             .putFloat(KEY_HEIGHT_LANDSCAPE, settings.heightScaleLandscape.coerceIn(0.8f, 1.35f))
             .putFloat(KEY_BOTTOM_CHIN, settings.bottomChinDp.coerceIn(0.0f, 64.0f))

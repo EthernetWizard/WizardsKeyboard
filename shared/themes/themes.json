@@ -4,7 +4,7 @@
   "themes": [
     {
       "id": "ethernetwizard",
-      "name": "EthernetWizard",
+      "name": "Wizard",
       "description": "Official black, dark graphite, and phosphor green identity.",
       "defaultMotionEnabled": true,
       "colors": {
@@ -49,29 +49,6 @@
       }
     },
     {
-      "id": "ember",
-      "name": "Ember",
-      "description": "Dark graphite surfaces with red and amber illumination.",
-      "defaultMotionEnabled": true,
-      "colors": {
-        "backplate": "#0E0A09",
-        "keyPrimary": "#2B201D",
-        "keyFunction": "#1E1614",
-        "keyPressed": "#472216",
-        "keyLatched": "#381B12",
-        "keyLocked": "#542819",
-        "keyEnter": "#3B1B10",
-        "borderQuiet": "#473530",
-        "borderMeaningful": "#9C7A70",
-        "legendPrimary": "#F5E9E4",
-        "legendSecondary": "#BA9F95",
-        "legendFunction": "#E0CEC7",
-        "accent": "#FF6B2B",
-        "accentHighlight": "#FFB830",
-        "glow": "#FF6B2B"
-      }
-    },
-    {
       "id": "ghost",
       "name": "Ghost",
       "description": "Minimal monochrome graphite with soft white illumination.",
@@ -92,29 +69,6 @@
         "accent": "#FFFFFF",
         "accentHighlight": "#C8C8D4",
         "glow": "#FFFFFF"
-      }
-    },
-    {
-      "id": "obsidian",
-      "name": "Obsidian",
-      "description": "Pure OLED black, understated and low-glare.",
-      "defaultMotionEnabled": true,
-      "colors": {
-        "backplate": "#000000",
-        "keyPrimary": "#101010",
-        "keyFunction": "#080808",
-        "keyPressed": "#14291C",
-        "keyLatched": "#0E2015",
-        "keyLocked": "#183624",
-        "keyEnter": "#0D2115",
-        "borderQuiet": "#222222",
-        "borderMeaningful": "#6E6E75",
-        "legendPrimary": "#D4D4D8",
-        "legendSecondary": "#8B8B94",
-        "legendFunction": "#B8B8C0",
-        "accent": "#3DDC84",
-        "accentHighlight": "#26A69A",
-        "glow": "#3DDC84"
       }
     },
     {

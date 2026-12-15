@@ -507,7 +507,12 @@ class WizardsKeyboardService : InputMethodService(), KeyboardViewListener {
         val view = keyboardView ?: return
         val isLandscape = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
         val layout = resolveActiveLayout(isLandscape)
-        val theme = assetsRepo.themeById(settings.themeId)
+        val preset = assetsRepo.themeById(settings.themeId)
+        val accent = settings.customAccentHex.takeIf { it.matches(Regex("#[0-9A-Fa-f]{6}")) }
+            ?.let { com.ethernetwizard.wizardskeyboard.model.HexColorParser.parseArgb(it) }
+        val theme = if (accent == null) preset else preset.copy(colors = preset.colors.copy(
+            accent = accent, accentHighlight = accent, glow = accent
+        ))
         view.updateState(
             layout = layout,
             theme = theme,

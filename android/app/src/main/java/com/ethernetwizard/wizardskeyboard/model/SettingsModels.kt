@@ -3,6 +3,7 @@ package com.ethernetwizard.wizardskeyboard.model
 data class WizardsSettings(
     val defaultMode: KeyboardMode = KeyboardMode.WIZARD,
     val densePortraitWizard: Boolean = true,
+    val customAccentHex: String = "",
     val themeId: String = "ethernetwizard",
     val heightScalePortrait: Float = 1.0f,
     val heightScaleLandscape: Float = 1.0f,
